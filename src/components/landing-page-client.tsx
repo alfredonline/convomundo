@@ -9,6 +9,7 @@ import { NativeSpeakerVerifiedCard } from "@/components/ui/native-speaker-verifi
 import { PopularTopicsCard } from "@/components/ui/popular-topics-card";
 import { SearchBar } from "@/components/ui/search-bar";
 import { SidebarCard } from "@/components/ui/sidebar-card";
+import { SisterProjects } from "@/components/ui/sister-projects";
 import { StatsCard } from "@/components/ui/stats-card";
 import { TopicCard } from "@/components/ui/topic-card";
 
@@ -218,33 +219,7 @@ export function LandingPageClient({
                   </div>
                 ) : null}
 
-                <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-lg">
-                  <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">
-                    Official partner
-                  </h3>
-                  <div className="flex flex-col items-center gap-4 sm:flex-row">
-                    <a
-                      href="https://www.lingjo.com"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="shrink-0 overflow-hidden rounded-lg border border-slate-200 transition-colors hover:border-brand-orange-300 focus:ring-2 focus:ring-brand-orange-400 focus:ring-offset-2 focus:outline-none"
-                    >
-                      <img src="/logo.png" alt="Lingjo" className="h-16 w-16 object-contain" />
-                    </a>
-                    <p className="text-center text-sm leading-relaxed text-slate-700 sm:text-left">
-                      ConvoMundo is an official partner of{" "}
-                      <a
-                        href="https://www.lingjo.com"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="font-semibold text-brand-orange-500 underline decoration-brand-orange-200 transition-colors hover:text-brand-orange-600 hover:decoration-brand-orange-500"
-                      >
-                        Lingjo
-                      </a>
-                      .
-                    </p>
-                  </div>
-                </div>
+                <SisterProjects title="Our other projects" />
               </div>
             </div>
           </div>

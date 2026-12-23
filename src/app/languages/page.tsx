@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { LanguagesPageClient } from "@/components/languages-page-client";
+import { firstParam } from "@/lib/search-params";
 import { getLanguages } from "@/lib/topics";
 
 export const dynamic = "force-dynamic";
 
 type LanguagesPageProps = {
   searchParams: Promise<{
-    q?: string;
+    q?: string | string[];
   }>;
 };
 
@@ -23,5 +24,5 @@ export default async function LanguagesPage({ searchParams }: LanguagesPageProps
   const params = await searchParams;
   const languages = await getLanguages();
 
-  return <LanguagesPageClient languages={languages} initialQuery={params.q ?? ""} />;
+  return <LanguagesPageClient languages={languages} initialQuery={firstParam(params.q) ?? ""} />;
 }

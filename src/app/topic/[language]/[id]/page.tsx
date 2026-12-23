@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { parseLesson } from "@/lib/lesson";
+import { firstParam } from "@/lib/search-params";
 import { getTopicById } from "@/lib/topics";
 import { TopicPageClient } from "./topic-page-client";
 
@@ -9,6 +11,9 @@ type TopicPageProps = {
   params: Promise<{
     language: string;
     id: string;
+  }>;
+  searchParams: Promise<{
+    qs?: string | string[];
   }>;
 };
 
@@ -48,7 +53,7 @@ export async function generateMetadata({ params }: TopicPageProps): Promise<Meta
   };
 }
 
-export default async function TopicPage({ params }: TopicPageProps) {
+export default async function TopicPage({ params, searchParams }: TopicPageProps) {
   const resolvedParams = await params;
   const topic = await getTopicById(resolvedParams.id);
 
@@ -56,5 +61,14 @@ export default async function TopicPage({ params }: TopicPageProps) {
     notFound();
   }
 
-  return <TopicPageClient topic={topic} languageParam={resolvedParams.language} />;
+  const initialLesson = parseLesson(firstParam((await searchParams).qs), topic.questions?.length ?? 0);
+
+  return (
+    <TopicPageClient
+      key={topic._id}
+      topic={topic}
+      languageParam={resolvedParams.language}
+      initialLesson={initialLesson}
+    />
+  );
 }

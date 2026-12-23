@@ -18,3 +18,17 @@ export const LANGUAGE_IMAGES: Record<string, string> = {
   "Chinese (Simplified)":
     "https://res.cloudinary.com/damqrrryq/image/upload/v1769879332/hanson-lu-Q36BvLGdOAg-unsplash_agbvdl.jpg",
 };
+
+// Sister projects, linked from the footer, the home page and topic pages.
+export const SISTER_PROJECTS = {
+  lingjo: {
+    name: "Lingjo",
+    url: "https://www.lingjo.com",
+    description: "Cambridge English exam practice from A1 to C2, with worksheets for teachers.",
+  },
+  linguaTrackr: {
+    name: "LinguaTrackr",
+    url: "https://linguatrackr.com",
+    description: "A free tracker for logging language study time, including conversation practice.",
+  },
+};

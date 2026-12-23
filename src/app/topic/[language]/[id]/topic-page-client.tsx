@@ -1,23 +1,49 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { FaBookOpen } from "react-icons/fa";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
-import { ClassroomModeModal } from "@/components/ui/classroom-mode-modal";
+import { ClassroomMode } from "@/components/ui/classroom-mode-modal";
+import { LessonHandout } from "@/components/ui/lesson-handout";
+import { LessonPanel } from "@/components/ui/lesson-panel";
+import { SisterProjects } from "@/components/ui/sister-projects";
+import { serializeLesson } from "@/lib/lesson";
 import type { Topic } from "@/lib/types";
 
 export function TopicPageClient({
   topic,
   languageParam,
+  initialLesson,
 }: {
   topic: Topic;
   languageParam: string;
+  initialLesson: number[];
 }) {
   const [isClassroomModeOpen, setIsClassroomModeOpen] = useState(false);
+  const [picked, setPicked] = useState(initialLesson);
+
+  // With nothing ticked, classroom mode and the handout use every question.
+  const lessonQuestions = useMemo(() => {
+    const all = topic.questions ?? [];
+    return (picked.length ? picked.map((index) => all[index]) : all).filter(Boolean);
+  }, [topic.questions, picked]);
+  const vocabulary = useMemo(() => (topic.vocabulary ?? []).filter(Boolean), [topic.vocabulary]);
+
+  const changeLesson = (next: number[]) => {
+    setPicked(next);
+    const url = new URL(window.location.href);
+    if (next.length) url.searchParams.set("qs", serializeLesson(next));
+    else url.searchParams.delete("qs");
+    // Updates the address bar without asking the server for the page again.
+    window.history.replaceState(null, "", url);
+  };
+
+  const toggleQuestion = (index: number) =>
+    changeLesson(picked.includes(index) ? picked.filter((item) => item !== index) : [...picked, index]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-white to-slate-100">
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 print:hidden">
         <Breadcrumbs
           items={[
             { id: 1, label: "Home", path: "/" },
@@ -34,7 +60,7 @@ export function TopicPageClient({
         <div className="mb-8">
           <div className="mb-4 flex items-start justify-between">
             <div className="flex-1">
-              <div className="mb-3 flex items-center gap-3">
+              <div className="mb-3 flex flex-wrap items-center gap-3">
                 {topic.language ? (
                   <span className="rounded-full bg-slate-100 px-3 py-1 text-sm font-semibold text-slate-700">
                     {topic.language}
@@ -48,6 +74,11 @@ export function TopicPageClient({
                   <FaBookOpen />
                   <span className="ml-2">Classroom mode</span>
                 </button>
+                {picked.length ? (
+                  <a href="#lesson" className="font-semibold text-brand-orange-600 underline lg:hidden">
+                    Your lesson ({picked.length})
+                  </a>
+                ) : null}
               </div>
               <h1 className="mb-4 text-4xl font-bold text-slate-900 md:text-5xl lg:text-6xl">
                 {topic.title}
@@ -58,16 +89,6 @@ export function TopicPageClient({
             </div>
           </div>
         </div>
-
-        <ClassroomModeModal
-          isOpen={isClassroomModeOpen}
-          onClose={() => setIsClassroomModeOpen(false)}
-          topicTitle={topic.title}
-          topicLanguage={topic.language}
-          summary={topic.summary}
-          questions={topic.questions}
-          vocabulary={topic.vocabulary}
-        />
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
           <div className="lg:col-span-2">
@@ -85,19 +106,30 @@ export function TopicPageClient({
 
               {topic.questions?.length ? (
                 <div className="space-y-4">
-                  {topic.questions.map((question, index) => (
-                    <div
-                      key={`${question}-${index}`}
-                      className="rounded-lg border border-slate-200 p-4 transition-colors duration-200 hover:border-slate-300 hover:bg-slate-50"
-                    >
-                      <div className="flex items-start gap-4">
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-orange-500 text-sm font-semibold text-white">
+                  {topic.questions.map((question, index) => {
+                    const isPicked = picked.includes(index);
+                    return (
+                      <label
+                        key={`${question}-${index}`}
+                        className={`flex cursor-pointer items-start gap-4 rounded-lg border p-4 transition-colors duration-200 ${
+                          isPicked
+                            ? "border-brand-orange-500 bg-brand-orange-50"
+                            : "border-slate-200 hover:border-slate-300 hover:bg-slate-50"
+                        }`}
+                      >
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-orange-500 text-sm font-semibold text-white">
                           {index + 1}
-                        </div>
-                        <p className="flex-1 pt-1 text-base leading-relaxed text-slate-900">{question}</p>
-                      </div>
-                    </div>
-                  ))}
+                        </span>
+                        <span className="flex-1 pt-1 text-base leading-relaxed text-slate-900">{question}</span>
+                        <input
+                          type="checkbox"
+                          checked={isPicked}
+                          onChange={() => toggleQuestion(index)}
+                          className="mt-1.5 h-5 w-5 shrink-0 accent-brand-orange-500"
+                        />
+                      </label>
+                    );
+                  })}
                 </div>
               ) : (
                 <div className="py-12 text-center">
@@ -108,6 +140,13 @@ export function TopicPageClient({
           </div>
 
           <div className="space-y-6 lg:col-span-1">
+            <LessonPanel
+              questions={topic.questions ?? []}
+              picked={picked}
+              onChange={changeLesson}
+              onTeach={() => setIsClassroomModeOpen(true)}
+            />
+
             {topic.vocabulary?.length ? (
               <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-md">
                 <h3 className="mb-4 flex items-center gap-2 text-xl font-bold text-slate-900">
@@ -204,9 +243,33 @@ export function TopicPageClient({
                 </div>
               </div>
             </div>
+
+            <SisterProjects
+              title="More for your students"
+              projects={topic.language === "English" ? ["lingjo", "linguaTrackr"] : ["linguaTrackr"]}
+            />
           </div>
         </div>
       </main>
+
+      <LessonHandout
+        title={topic.title}
+        language={topic.language}
+        questions={lessonQuestions}
+        vocabulary={vocabulary}
+      />
+
+      {isClassroomModeOpen ? (
+        <ClassroomMode
+          onClose={() => setIsClassroomModeOpen(false)}
+          topicTitle={topic.title}
+          topicLanguage={topic.language}
+          summary={topic.summary}
+          questions={lessonQuestions}
+          vocabulary={vocabulary}
+          wordsPath={`/topic/${languageParam}/${topic._id}/words`}
+        />
+      ) : null}
     </div>
   );
 }

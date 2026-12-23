@@ -1,232 +1,284 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { QRCodeSVG } from "qrcode.react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { SpeakingTimer } from "@/components/ui/speaking-timer";
+import { followUpsFor, languageCode } from "@/lib/lesson";
 
 type Slide =
-  | { type: "summary" }
+  | { type: "intro" }
   | { type: "question"; questionNumber: number; text: string }
   | { type: "vocabulary"; vocabNumber: number; words: string[] };
 
-function chunk<T>(items: T[], size: number) {
-  const output: T[][] = [];
-  for (let index = 0; index < items.length; index += size) {
-    output.push(items.slice(index, index + size));
+const WORDS_PER_SLIDE = 5;
+
+function buildSlides(questions: string[], vocabulary: string[]) {
+  const groups: string[][] = [];
+  for (let start = 0; start < vocabulary.length; start += WORDS_PER_SLIDE) {
+    groups.push(vocabulary.slice(start, start + WORDS_PER_SLIDE));
   }
-  return output;
+
+  const slides: Slide[] = [{ type: "intro" }];
+  let used = 0;
+  const addVocabulary = () => {
+    slides.push({ type: "vocabulary", vocabNumber: used + 1, words: groups[used] });
+    used += 1;
+  };
+
+  questions.forEach((text, index) => {
+    slides.push({ type: "question", questionNumber: index + 1, text });
+    if ((index + 1) % 2 === 0 && used < groups.length) addVocabulary();
+  });
+  while (used < groups.length) addVocabulary();
+
+  return slides;
 }
 
-export function ClassroomModeModal(props: {
-  isOpen: boolean;
+// Summaries are long, so the projector only gets the first two sentences.
+function shortSummary(summary?: string) {
+  const text = summary?.trim() ?? "";
+  const sentences = text.match(/.+?(?:[.!?](?=\s|$)|[。！？]|$)/g);
+  return sentences ? sentences.slice(0, 2).join("").trim() : text;
+}
+
+const secondaryButton =
+  "inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 font-semibold text-slate-800 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
+
+export function ClassroomMode({
+  onClose,
+  topicTitle,
+  topicLanguage,
+  summary,
+  questions,
+  vocabulary,
+  wordsPath,
+}: {
   onClose: () => void;
   topicTitle: string;
   topicLanguage?: string;
   summary?: string;
-  questions?: string[];
-  vocabulary?: string[];
+  questions: string[];
+  vocabulary: string[];
+  wordsPath: string;
 }) {
-  const { isOpen, onClose, topicTitle, topicLanguage, summary, questions, vocabulary } = props;
+  const slides = useMemo(() => buildSlides(questions, vocabulary), [questions, vocabulary]);
+  const followUps = followUpsFor(topicLanguage);
+  const lang = languageCode(topicLanguage);
 
-  const slides = useMemo(() => {
-    const questionList = (questions ?? []).filter(Boolean);
-    const vocabularyChunks = chunk((vocabulary ?? []).filter(Boolean), 5);
-    const output: Slide[] = [{ type: "summary" }];
-
-    let vocabCursor = 0;
-
-    questionList.forEach((question, index) => {
-      output.push({ type: "question", questionNumber: index + 1, text: question });
-      if ((index + 1) % 2 === 0 && vocabCursor < vocabularyChunks.length) {
-        output.push({
-          type: "vocabulary",
-          vocabNumber: vocabCursor + 1,
-          words: vocabularyChunks[vocabCursor],
-        });
-        vocabCursor += 1;
-      }
-    });
-
-    while (vocabCursor < vocabularyChunks.length) {
-      output.push({
-        type: "vocabulary",
-        vocabNumber: vocabCursor + 1,
-        words: vocabularyChunks[vocabCursor],
-      });
-      vocabCursor += 1;
-    }
-
-    return output;
-  }, [questions, vocabulary]);
-
+  const rootRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
-
-  useEffect(() => {
-    if (isOpen) {
-      setActiveIndex(0);
-    }
-  }, [isOpen]);
-
-  useEffect(() => {
-    if (!isOpen) {
-      return;
-    }
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-      if (event.key === "ArrowLeft") setActiveIndex((index) => Math.max(0, index - 1));
-      if (event.key === "ArrowRight") {
-        setActiveIndex((index) => Math.min(slides.length - 1, index + 1));
-      }
-    };
-
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isOpen, onClose, slides.length]);
-
-  if (!isOpen) {
-    return null;
-  }
+  const [seen, setSeen] = useState<number[]>([]);
+  const [followUp, setFollowUp] = useState<number | null>(null);
+  const [showQr, setShowQr] = useState(false);
+  const [canFullscreen, setCanFullscreen] = useState(false);
 
   const slide = slides[activeIndex];
   const isFirst = activeIndex === 0;
   const isLast = activeIndex === slides.length - 1;
 
+  const goTo = useCallback(
+    (index: number) => {
+      setActiveIndex(Math.max(0, Math.min(slides.length - 1, index)));
+      setFollowUp(null);
+    },
+    [slides.length]
+  );
+
+  // Remember which slides the class has had, so "Random" does not repeat them.
+  useEffect(() => {
+    setSeen((current) => (current.includes(activeIndex) ? current : [...current, activeIndex]));
+  }, [activeIndex]);
+
+  const questionSlides = slides.flatMap((item, index) => (item.type === "question" ? [index] : []));
+
+  const goToRandomQuestion = () => {
+    const others = questionSlides.filter((index) => index !== activeIndex);
+    const unseen = others.filter((index) => !seen.includes(index));
+    const pool = unseen.length ? unseen : others;
+    if (pool.length) goTo(pool[Math.floor(Math.random() * pool.length)]);
+  };
+
+  useEffect(() => {
+    const previousFocus = document.activeElement as HTMLElement | null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    rootRef.current?.focus();
+    setCanFullscreen(Boolean(document.fullscreenEnabled));
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      if (document.fullscreenElement) void document.exitFullscreen();
+      previousFocus?.focus();
+    };
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        if (showQr) setShowQr(false);
+        else onClose();
+        return;
+      }
+      if (showQr) return;
+      // PageUp and PageDown are what most presentation clickers send.
+      if (event.key === "ArrowLeft" || event.key === "PageUp") {
+        event.preventDefault();
+        goTo(activeIndex - 1);
+      }
+      if (event.key === "ArrowRight" || event.key === "PageDown") {
+        event.preventDefault();
+        goTo(activeIndex + 1);
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activeIndex, goTo, onClose, showQr]);
+
+  const toggleFullscreen = () => {
+    const request = document.fullscreenElement
+      ? document.exitFullscreen()
+      : rootRef.current?.requestFullscreen();
+    request?.catch(() => setCanFullscreen(false));
+  };
+
+  const wordsUrl =
+    typeof window === "undefined"
+      ? wordsPath
+      : `${window.location.origin}${wordsPath}${slide.type === "vocabulary" ? `?set=${slide.vocabNumber}` : ""}`;
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-brand-blue-900/70 px-4 py-6"
+      ref={rootRef}
+      tabIndex={-1}
+      className="fixed inset-0 z-[60] flex flex-col bg-white outline-none print:hidden"
       role="dialog"
       aria-modal="true"
       aria-label="Classroom mode"
-      onClick={onClose}
     >
-      <div
-        className="w-full max-w-3xl overflow-hidden rounded-lg border border-brand-blue-200 bg-white shadow-lg"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="flex items-center justify-between gap-4 border-b border-slate-200 p-5">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center rounded-full border border-brand-blue-200 bg-brand-blue-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
-                Classroom mode
-              </span>
-              {topicLanguage ? (
-                <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
-                  {topicLanguage}
-                </span>
-              ) : null}
-            </div>
-            <div className="mt-2 truncate text-lg font-bold text-slate-900">{topicTitle}</div>
-            <div className="mt-1 text-sm text-slate-600">
-              Slide {activeIndex + 1} of {slides.length}
-            </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
+        <div className="min-w-0">
+          <div className="truncate text-lg font-bold text-slate-900">{topicTitle}</div>
+          <div className="text-sm text-slate-600">
+            Slide {activeIndex + 1} of {slides.length}
           </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            className="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-2 font-semibold text-slate-700 transition-colors duration-200 hover:bg-slate-50"
-          >
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {vocabulary.length ? (
+            <button type="button" onClick={() => setShowQr(true)} className={secondaryButton}>
+              Vocabulary QR
+            </button>
+          ) : null}
+          {canFullscreen ? (
+            <button type="button" onClick={toggleFullscreen} className={secondaryButton}>
+              Full screen
+            </button>
+          ) : null}
+          <button type="button" onClick={onClose} className={secondaryButton}>
             Exit
           </button>
         </div>
+      </div>
 
-        <div className="p-6 md:p-8">
-          {slide.type === "summary" ? (
-            <div>
-              <h2 className="text-2xl font-bold text-slate-900 md:text-3xl">Summary</h2>
-              <p className="mt-3 text-lg leading-relaxed text-slate-700">
-                {summary?.trim()
-                  ? summary
-                  : "No summary is available for this topic yet. You can still use the questions below."}
+      <div key={activeIndex} className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto flex min-h-full max-w-6xl flex-col items-center justify-center p-6 text-center">
+          {slide.type === "intro" ? (
+            <div lang={lang}>
+              <h2 className="text-[clamp(2.25rem,6vw,5rem)] leading-tight font-bold text-slate-900">
+                {topicTitle}
+              </h2>
+              <p className="mx-auto mt-6 max-w-4xl text-[clamp(1.125rem,2.4vw,2rem)] leading-relaxed text-slate-700">
+                {shortSummary(summary)}
               </p>
-
-              <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div className="rounded-lg border border-brand-blue-200 bg-brand-blue-50 p-4">
-                  <div className="text-2xl font-bold text-slate-900">{questions?.length ?? 0}</div>
-                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-600">
-                    Questions
-                  </div>
-                </div>
-                <div className="rounded-lg border border-brand-blue-200 bg-brand-blue-50 p-4">
-                  <div className="text-2xl font-bold text-slate-900">{vocabulary?.length ?? 0}</div>
-                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-600">
-                    Vocabulary
-                  </div>
-                </div>
-                <div className="rounded-lg border border-brand-blue-200 bg-brand-blue-50 p-4">
-                  <div className="text-2xl font-bold text-slate-900">{Math.max(0, slides.length - 1)}</div>
-                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-600">
-                    Next slides
-                  </div>
-                </div>
-              </div>
             </div>
           ) : null}
 
           {slide.type === "question" ? (
-            <div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-brand-orange-200 bg-brand-orange-100 px-3 py-1.5 text-sm font-semibold text-slate-700">
-                Question {slide.questionNumber}
+            <>
+              <div className="rounded-full border border-brand-orange-200 bg-brand-orange-100 px-4 py-1.5 font-semibold text-slate-700">
+                Question {slide.questionNumber} of {questions.length}
               </div>
-              <div className="mt-4 text-2xl leading-snug font-bold text-slate-900 md:text-3xl">
+              <p
+                lang={lang}
+                className="mt-6 text-[clamp(2rem,min(5.5vw,9vh),5rem)] leading-tight font-bold text-slate-900"
+              >
                 {slide.text}
-              </div>
-              <div className="mt-4 text-sm text-slate-600">
-                Tip: Ask a follow-up &quot;why&quot; or &quot;how&quot; after the first answer.
-              </div>
-            </div>
+              </p>
+              {followUp !== null ? (
+                <p
+                  lang={lang}
+                  aria-live="polite"
+                  className="mt-8 text-[clamp(1.5rem,3.5vw,3rem)] font-semibold text-brand-orange-600"
+                >
+                  {followUps[followUp % followUps.length]}
+                </p>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => setFollowUp((current) => (current === null ? 0 : current + 1))}
+                className={`${secondaryButton} mt-8`}
+              >
+                {followUp === null ? "Show a follow-up" : "Another follow-up"}
+              </button>
+            </>
           ) : null}
 
           {slide.type === "vocabulary" ? (
-            <div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-brand-green-200 bg-brand-green-50 px-3 py-1.5 text-sm font-semibold text-slate-700">
-                Vocabulary break {slide.vocabNumber}
-              </div>
-              <h2 className="mt-4 text-2xl font-bold text-slate-900 md:text-3xl">
+            <>
+              <h2 className="text-[clamp(1.5rem,3vw,2.5rem)] font-bold text-slate-700">
                 Use these words in your answers
               </h2>
-
-              <div className="mt-4 flex flex-wrap gap-2">
-                {slide.words.map((word) => (
-                  <span
-                    key={word}
-                    className="rounded-lg border border-brand-blue-200 bg-brand-blue-100 px-3 py-1.5 text-sm font-semibold text-slate-700"
+              <ul lang={lang} className="mt-8 flex flex-wrap justify-center gap-4">
+                {slide.words.map((word, index) => (
+                  <li
+                    key={`${word}-${index}`}
+                    className="rounded-xl border border-brand-blue-200 bg-brand-blue-100 px-6 py-3 text-[clamp(1.5rem,4vw,3.5rem)] font-semibold text-slate-800"
                   >
                     {word}
-                  </span>
+                  </li>
                 ))}
-              </div>
-
-              <div className="mt-4 text-sm text-slate-600">
-                Ask learners to choose one word and make a sentence before continuing.
-              </div>
-            </div>
+              </ul>
+            </>
           ) : null}
         </div>
+      </div>
 
-        <div className="flex items-center justify-between gap-3 border-t border-slate-200 p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 py-3">
+        <button type="button" onClick={() => goTo(activeIndex - 1)} disabled={isFirst} className={secondaryButton}>
+          Back
+        </button>
+        {/* The timer restarts on each new slide. */}
+        <SpeakingTimer key={activeIndex} />
+        <div className="flex gap-2">
+          {questionSlides.length > 1 ? (
+            <button type="button" onClick={goToRandomQuestion} className={secondaryButton}>
+              Random question
+            </button>
+          ) : null}
           <button
             type="button"
-            onClick={() => setActiveIndex((index) => Math.max(0, index - 1))}
-            disabled={isFirst}
-            className="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 font-semibold text-slate-900 transition-colors duration-200 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white"
-          >
-            Back
-          </button>
-
-          <div className="hidden text-sm text-slate-600 sm:block">
-            Use the left and right arrow keys to navigate.
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setActiveIndex((index) => Math.min(slides.length - 1, index + 1))}
-            disabled={isLast}
-            className="inline-flex items-center justify-center rounded-lg bg-brand-orange-500 px-4 py-2.5 font-semibold text-white transition-colors duration-200 hover:bg-brand-orange-600 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-brand-orange-500"
+            onClick={() => (isLast ? onClose() : goTo(activeIndex + 1))}
+            className="inline-flex items-center justify-center rounded-lg bg-brand-orange-500 px-6 py-2.5 font-semibold text-white transition-colors hover:bg-brand-orange-600"
           >
             {isLast ? "Done" : isFirst ? "Start" : "Next"}
           </button>
         </div>
       </div>
+
+      {showQr ? (
+        <div
+          className="absolute inset-0 flex flex-col items-center justify-center gap-4 overflow-y-auto bg-white p-6 text-center"
+          role="dialog"
+          aria-label="Vocabulary QR code"
+        >
+          <h2 className="text-2xl font-bold text-slate-900 md:text-4xl">Scan for the vocabulary</h2>
+          <QRCodeSVG value={wordsUrl} marginSize={4} className="h-[min(60vh,80vw)] w-[min(60vh,80vw)]" />
+          <p className="max-w-full text-sm break-all text-slate-600">{wordsUrl}</p>
+          <button type="button" onClick={() => setShowQr(false)} className={secondaryButton}>
+            Back to the lesson
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }

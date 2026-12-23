@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { SITE_NAME } from "@/lib/constants";
+import { SISTER_PROJECTS, SITE_NAME } from "@/lib/constants";
 
 export function Footer() {
   return (
     <footer className="mt-auto border-t border-slate-200 bg-white">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="mb-8 grid grid-cols-1 gap-8 md:grid-cols-3">
+        <div className="mb-8 grid grid-cols-1 gap-8 md:grid-cols-4">
           <div>
             <Link href="/" className="mb-4 inline-block text-2xl font-bold text-brand-orange-500">
               {SITE_NAME}
@@ -60,6 +60,26 @@ export function Footer() {
                   </svg>
                 </a>
               </li>
+            </ul>
+          </div>
+
+          <div>
+            <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider text-slate-900">
+              Our Other Projects
+            </h3>
+            <ul className="space-y-2 text-sm text-slate-600">
+              {Object.values(SISTER_PROJECTS).map((project) => (
+                <li key={project.url}>
+                  <a
+                    href={project.url}
+                    target="_blank"
+                    rel="noopener"
+                    className="transition-colors duration-200 hover:text-brand-orange-500"
+                  >
+                    {project.name}
+                  </a>
+                </li>
+              ))}
             </ul>
           </div>
 

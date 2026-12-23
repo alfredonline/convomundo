@@ -44,3 +44,23 @@ body {
   background: linear-gradient(135deg, #ffffff, #f8fafc);
   color: #0f172a;
 }
+
+/* Printing a lesson handout: keep only the handout. */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  nav,
+  footer {
+    display: none !important;
+  }
+
+  .min-h-screen {
+    min-height: 0 !important;
+  }
+
+  body {
+    background: #fff !important;
+  }
+}

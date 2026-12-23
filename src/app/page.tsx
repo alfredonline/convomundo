@@ -1,25 +1,27 @@
 import type { Metadata } from "next";
 import { LandingPageClient } from "@/components/landing-page-client";
 import { SITE_NAME } from "@/lib/constants";
+import { firstParam } from "@/lib/search-params";
 import { getTopics } from "@/lib/topics";
 
 export const dynamic = "force-dynamic";
 
 type HomePageProps = {
   searchParams: Promise<{
-    lang?: string;
-    q?: string;
+    lang?: string | string[];
+    q?: string | string[];
   }>;
 };
 
 export async function generateMetadata({ searchParams }: HomePageProps): Promise<Metadata> {
   const params = await searchParams;
-  const language = params.lang?.trim() || "English";
-  const search = params.q?.trim();
+  const lang = firstParam(params.lang)?.trim();
+  const language = lang || "English";
+  const search = firstParam(params.q)?.trim();
   const query = new URLSearchParams();
 
-  if (params.lang?.trim()) {
-    query.set("lang", params.lang.trim());
+  if (lang) {
+    query.set("lang", lang);
   }
   if (search) {
     query.set("q", search);
@@ -41,8 +43,8 @@ export async function generateMetadata({ searchParams }: HomePageProps): Promise
 
 export default async function HomePage({ searchParams }: HomePageProps) {
   const params = await searchParams;
-  const currentLanguage = params.lang?.trim() || "English";
-  const initialQuery = params.q ?? "";
+  const currentLanguage = firstParam(params.lang)?.trim() || "English";
+  const initialQuery = firstParam(params.q) ?? "";
 
   try {
     const topics = await getTopics(currentLanguage);

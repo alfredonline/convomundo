@@ -26,7 +26,13 @@ export async function connectToDatabase() {
     cached.promise = mongoose.connect(mongoUri);
   }
 
-  cached.conn = await cached.promise;
+  try {
+    cached.conn = await cached.promise;
+  } catch (error) {
+    // Forget the failed attempt so the next request tries to connect again.
+    cached.promise = null;
+    throw error;
+  }
   global.mongooseConnection = cached;
 
   return cached.conn;
