@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { SITE_NAME, VERIFIED_LANGUAGES } from "@/lib/constants";
+import { languageCode } from "@/lib/lesson";
+import { excerpt, foldForSearch } from "@/lib/text";
 import type { Topic } from "@/lib/types";
 import { NativeSpeakerVerifiedCard } from "@/components/ui/native-speaker-verified-card";
 import { PopularTopicsCard } from "@/components/ui/popular-topics-card";
@@ -14,14 +16,14 @@ import { StatsCard } from "@/components/ui/stats-card";
 import { TopicCard } from "@/components/ui/topic-card";
 
 function topicMatchesSearch(topic: Topic, query: string) {
-  const trimmedQuery = query.toLowerCase().trim();
+  const trimmedQuery = foldForSearch(query);
   if (!trimmedQuery) {
     return true;
   }
 
   return (
-    topic.title.toLowerCase().includes(trimmedQuery) ||
-    topic.summary?.toLowerCase().includes(trimmedQuery) === true
+    foldForSearch(topic.title).includes(trimmedQuery) ||
+    foldForSearch(topic.summary ?? "").includes(trimmedQuery)
   );
 }
 
@@ -38,26 +40,29 @@ export function LandingPageClient({
   didFetchSucceed: boolean;
   fetchErrorMessage?: string;
 }) {
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const urlQuery = searchParams.get("q") ?? "";
   const [searchQuery, setSearchQuery] = useState(initialQuery);
 
+  // Follows links and back/forward. Reads the address bar itself, because urlQuery can
+  // lag behind fast typing and would overwrite newer letters.
   useEffect(() => {
-    setSearchQuery(initialQuery);
-  }, [initialQuery]);
+    setSearchQuery(new URLSearchParams(window.location.search).get("q") ?? "");
+  }, [urlQuery]);
 
   const updateSearch = (value: string) => {
     setSearchQuery(value);
     const nextParams = new URLSearchParams(searchParams.toString());
-    if (value.trim()) {
+    if (value) {
       nextParams.set("q", value);
     } else {
       nextParams.delete("q");
     }
 
     const nextQuery = nextParams.toString();
-    router.replace(nextQuery ? `${pathname}?${nextQuery}` : pathname, { scroll: false });
+    // Updates the address bar without asking the server for the page again.
+    window.history.replaceState(null, "", nextQuery ? `${pathname}?${nextQuery}` : pathname);
   };
 
   const filteredTopics = topics.filter((topic) => topicMatchesSearch(topic, searchQuery));
@@ -194,10 +199,11 @@ export function LandingPageClient({
                   <SidebarCard
                     imageUrl={featuredTopic.images[0]}
                     title={`Featured: ${featuredTopic.title}`}
-                    description={
+                    description={excerpt(
                       featuredTopic.summary ||
-                      `Explore ${featuredTopic.questions?.length ?? 0} conversation questions about ${featuredTopic.title.toLowerCase()}.`
-                    }
+                        `Explore ${featuredTopic.questions?.length ?? 0} conversation questions about ${featuredTopic.title.toLowerCase()}.`
+                    )}
+                    contentLang={languageCode(featuredTopic.language)}
                     linkUrl={`/topic/${encodeURIComponent(featuredTopic.language ?? "english")}/${featuredTopic._id}`}
                     linkText="Explore Topic"
                     isFeatured

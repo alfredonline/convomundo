@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LANGUAGE_IMAGES } from "@/lib/constants";
+import { foldForSearch } from "@/lib/text";
 import { SearchBar } from "@/components/ui/search-bar";
 
 export function LanguagesPageClient({
@@ -13,30 +14,33 @@ export function LanguagesPageClient({
   languages: string[];
   initialQuery: string;
 }) {
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const urlQuery = searchParams.get("q") ?? "";
   const [searchQuery, setSearchQuery] = useState(initialQuery);
 
+  // Follows links and back/forward. Reads the address bar itself, because urlQuery can
+  // lag behind fast typing and would overwrite newer letters.
   useEffect(() => {
-    setSearchQuery(initialQuery);
-  }, [initialQuery]);
+    setSearchQuery(new URLSearchParams(window.location.search).get("q") ?? "");
+  }, [urlQuery]);
 
   const updateSearch = (value: string) => {
     setSearchQuery(value);
     const nextParams = new URLSearchParams(searchParams.toString());
-    if (value.trim()) {
+    if (value) {
       nextParams.set("q", value);
     } else {
       nextParams.delete("q");
     }
 
     const nextQuery = nextParams.toString();
-    router.replace(nextQuery ? `${pathname}?${nextQuery}` : pathname, { scroll: false });
+    // Updates the address bar without asking the server for the page again.
+    window.history.replaceState(null, "", nextQuery ? `${pathname}?${nextQuery}` : pathname);
   };
 
   const filteredLanguages = languages.filter((language) =>
-    language.toLowerCase().includes(searchQuery.toLowerCase())
+    foldForSearch(language).includes(foldForSearch(searchQuery))
   );
 
   return (

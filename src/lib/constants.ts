@@ -1,7 +1,10 @@
 export const SITE_NAME = "ConvoMundo";
 
-export const SITE_BASE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ?? "https://convomundo.com";
+// The bare domain redirects to www, so canonical links must use www even if the variable does not.
+export const SITE_BASE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ?? "https://www.convomundo.com"
+).replace("//convomundo.com", "//www.convomundo.com");
+export const SHARE_IMAGE = "/og.png";
 export const FORMSPREE_FORM_ID = "maqblqao";
 
 export const VERIFIED_LANGUAGES = ["English", "Spanish"];

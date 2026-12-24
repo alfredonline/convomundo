@@ -1,0 +1,15 @@
+// Cuts long text at a word break, for meta descriptions and teasers.
+export function excerpt(text: string, max = 155) {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (clean.length <= max) return clean;
+
+  const cut = clean.slice(0, max - 1);
+  const lastSpace = cut.lastIndexOf(" ");
+  // Chinese has few or no spaces, so only break on one that is near the end.
+  return `${(lastSpace > max * 0.6 ? cut.slice(0, lastSpace) : cut).replace(/[\s,;:.]+$/, "")}…`;
+}
+
+// Lower case without accents, so that "citta" finds "città".
+export function foldForSearch(text: string) {
+  return text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
+}

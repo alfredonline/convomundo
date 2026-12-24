@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { SHARE_IMAGE, SITE_NAME } from "@/lib/constants";
 import { parseLesson } from "@/lib/lesson";
+import { topicPath } from "@/lib/paths";
 import { firstParam } from "@/lib/search-params";
+import { excerpt } from "@/lib/text";
 import { getTopicById } from "@/lib/topics";
 import { TopicPageClient } from "./topic-page-client";
 
@@ -27,28 +30,33 @@ export async function generateMetadata({ params }: TopicPageProps): Promise<Meta
     };
   }
 
-  const path = `/topic/${resolvedParams.language}/${resolvedParams.id}`;
+  // Built from the topic, so a wrong language in the address does not become its own page.
+  const path = topicPath(topic.language, topic._id);
+  const description = excerpt(
+    topic.summary ||
+      `Conversation topic: ${topic.title}. Questions, vocabulary, and example sentences for language teaching.`
+  );
+  const image = topic.images?.[0] ?? SHARE_IMAGE;
 
   return {
     title: topic.title,
-    description:
-      topic.summary ??
-      `Conversation topic: ${topic.title}. Questions, vocabulary, and example sentences for language teaching.`,
+    description,
     alternates: {
       canonical: path,
     },
     openGraph: {
       title: topic.title,
-      description: topic.summary ?? topic.title,
+      description,
       type: "article",
       url: path,
-      images: topic.images?.length ? [{ url: topic.images[0] }] : undefined,
+      siteName: SITE_NAME,
+      images: [image],
     },
     twitter: {
       card: "summary_large_image",
       title: topic.title,
-      description: topic.summary ?? topic.title,
-      images: topic.images?.length ? [topic.images[0]] : undefined,
+      description,
+      images: [image],
     },
   };
 }

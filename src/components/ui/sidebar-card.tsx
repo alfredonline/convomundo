@@ -7,6 +7,7 @@ export function SidebarCard({
   linkUrl,
   linkText,
   isFeatured = false,
+  contentLang,
 }: {
   imageUrl: string;
   title: string;
@@ -14,6 +15,7 @@ export function SidebarCard({
   linkUrl: string;
   linkText: string;
   isFeatured?: boolean;
+  contentLang?: string;
 }) {
   const cardClass = isFeatured
     ? "border-brand-orange-500 shadow-xl border-2"
@@ -26,7 +28,7 @@ export function SidebarCard({
       </div>
       <div className="p-6">
         <h2 className="mb-3 text-2xl font-bold leading-tight text-slate-900">{title}</h2>
-        <p className="mb-6 text-sm leading-relaxed text-slate-600">{description}</p>
+        <p lang={contentLang} className="mb-6 text-sm leading-relaxed text-slate-600">{description}</p>
         <span className="inline-flex w-full items-center justify-center rounded-lg bg-brand-orange-500 px-4 py-3 font-semibold text-white transition-colors duration-200 hover:bg-brand-orange-600">
           <span>{linkText}</span>
           <svg className="ml-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
