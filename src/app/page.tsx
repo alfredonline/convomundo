@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { LandingPageClient } from "@/components/landing-page-client";
-import { SITE_NAME } from "@/lib/constants";
+import { SHARE_IMAGE, SITE_NAME } from "@/lib/constants";
+import { languagePath } from "@/lib/paths";
 import { firstParam } from "@/lib/search-params";
 import { getTopics } from "@/lib/topics";
 
@@ -17,26 +18,22 @@ export async function generateMetadata({ searchParams }: HomePageProps): Promise
   const params = await searchParams;
   const lang = firstParam(params.lang)?.trim();
   const language = lang || "English";
-  const search = firstParam(params.q)?.trim();
-  const query = new URLSearchParams();
-
-  if (lang) {
-    query.set("lang", lang);
-  }
-  if (search) {
-    query.set("q", search);
-  }
+  // Searches are not separate pages, so the canonical link leaves them out.
+  const path = languagePath(language);
 
   return {
     title: `Topics in ${language}`,
     description: `Browse conversation topics in ${language}. Find questions, vocabulary, and example sentences for language teaching.`,
     alternates: {
-      canonical: query.toString() ? `/?${query.toString()}` : "/",
+      canonical: path,
     },
     openGraph: {
       title: `Topics in ${language} | ${SITE_NAME}`,
       description: `Conversation topics in ${language} for language learners and teachers.`,
-      url: query.toString() ? `/?${query.toString()}` : "/",
+      url: path,
+      siteName: SITE_NAME,
+      type: "website",
+      images: [SHARE_IMAGE],
     },
   };
 }

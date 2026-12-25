@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { languageCode } from "@/lib/lesson";
 import type { Topic } from "@/lib/types";
 
 export function TopicCard({ topic }: { topic: Topic }) {
@@ -36,12 +37,12 @@ export function TopicCard({ topic }: { topic: Topic }) {
           </div>
         ) : null}
 
-        <h2 className="mb-3 text-xl font-bold text-slate-900 transition-colors group-hover:text-slate-700">
+        <h2 lang={languageCode(topic.language)} className="mb-3 text-xl font-bold text-slate-900 transition-colors group-hover:text-slate-700">
           {topic.title}
         </h2>
 
         {summaryPreview ? (
-          <p className="mb-4 line-clamp-3 text-sm leading-relaxed text-slate-600">
+          <p lang={languageCode(topic.language)} className="mb-4 line-clamp-3 text-sm leading-relaxed text-slate-600">
             {summaryPreview}
           </p>
         ) : null}
@@ -84,7 +85,7 @@ export function TopicCard({ topic }: { topic: Topic }) {
             <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
               Key Vocabulary
             </p>
-            <div className="flex flex-wrap gap-2">
+            <div lang={languageCode(topic.language)} className="flex flex-wrap gap-2">
               {previewVocabulary.map((word) => (
                 <span
                   key={word}

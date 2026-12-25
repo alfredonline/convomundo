@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://convomundo.com/sitemap.xml
+Sitemap: https://www.convomundo.com/sitemap.xml

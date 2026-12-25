@@ -15,7 +15,7 @@ export function LessonHandout({
 }) {
   return (
     <div className="hidden text-black print:block" lang={languageCode(language)}>
-      <h1 className="text-[18pt] font-bold">{title}</h1>
+      <p className="text-[18pt] font-bold">{title}</p>
       <p className="mb-3 text-[9pt] text-slate-600">
         {language} · {SITE_NAME}
       </p>

@@ -7,7 +7,7 @@ import { ClassroomMode } from "@/components/ui/classroom-mode-modal";
 import { LessonHandout } from "@/components/ui/lesson-handout";
 import { LessonPanel } from "@/components/ui/lesson-panel";
 import { SisterProjects } from "@/components/ui/sister-projects";
-import { serializeLesson } from "@/lib/lesson";
+import { languageCode, serializeLesson } from "@/lib/lesson";
 import type { Topic } from "@/lib/types";
 
 export function TopicPageClient({
@@ -80,11 +80,11 @@ export function TopicPageClient({
                   </a>
                 ) : null}
               </div>
-              <h1 className="mb-4 text-4xl font-bold text-slate-900 md:text-5xl lg:text-6xl">
+              <h1 lang={languageCode(topic.language)} className="mb-4 text-4xl font-bold text-slate-900 md:text-5xl lg:text-6xl">
                 {topic.title}
               </h1>
               {topic.summary && topic.language !== "English" ? (
-                <p className="max-w-3xl text-lg leading-relaxed text-slate-700">{topic.summary}</p>
+                <p lang={languageCode(topic.language)} className="max-w-3xl text-lg leading-relaxed text-slate-700">{topic.summary}</p>
               ) : null}
             </div>
           </div>
@@ -120,7 +120,7 @@ export function TopicPageClient({
                         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-orange-500 text-sm font-semibold text-white">
                           {index + 1}
                         </span>
-                        <span className="flex-1 pt-1 text-base leading-relaxed text-slate-900">{question}</span>
+                        <span lang={languageCode(topic.language)} className="flex-1 pt-1 text-base leading-relaxed text-slate-900">{question}</span>
                         <input
                           type="checkbox"
                           checked={isPicked}
@@ -161,7 +161,7 @@ export function TopicPageClient({
                   Vocabulary
                   <span className="text-sm font-normal text-slate-500">({topic.vocabulary.length})</span>
                 </h3>
-                <div className="flex flex-wrap gap-2">
+                <div lang={languageCode(topic.language)} className="flex flex-wrap gap-2">
                   {topic.vocabulary.map((word) => (
                     <span
                       key={word}
@@ -190,7 +190,7 @@ export function TopicPageClient({
                     ({topic.exampleSentences.length})
                   </span>
                 </h3>
-                <div className="space-y-3">
+                <div lang={languageCode(topic.language)} className="space-y-3">
                   {topic.exampleSentences.map((sentence, index) => (
                     <div key={`${sentence}-${index}`} className="rounded-lg border-l-4 border-brand-blue-300 bg-brand-blue-50 p-3">
                       <p className="text-sm leading-relaxed italic text-slate-700">&quot;{sentence}&quot;</p>
@@ -209,7 +209,7 @@ export function TopicPageClient({
                   Collocations
                   <span className="text-sm font-normal text-slate-500">({topic.collocations.length})</span>
                 </h3>
-                <div className="space-y-2">
+                <div lang={languageCode(topic.language)} className="space-y-2">
                   {topic.collocations.map((collocation, index) => (
                     <div
                       key={`${collocation}-${index}`}
