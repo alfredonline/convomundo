@@ -7,8 +7,6 @@ export const SITE_BASE_URL = (
 export const SHARE_IMAGE = "/og.png";
 export const FORMSPREE_FORM_ID = "maqblqao";
 
-export const VERIFIED_LANGUAGES = ["English", "Spanish"];
-
 export const LANGUAGE_IMAGES: Record<string, string> = {
   English:
     "https://res.cloudinary.com/damqrrryq/image/upload/v1769680640/marcin-nowak-iXqTqC-f6jI-unsplash_khs38v.jpg",
@@ -22,7 +20,7 @@ export const LANGUAGE_IMAGES: Record<string, string> = {
     "https://res.cloudinary.com/damqrrryq/image/upload/v1769879332/hanson-lu-Q36BvLGdOAg-unsplash_agbvdl.jpg",
 };
 
-// Sister projects, linked from the footer, the home page and topic pages.
+// Sister projects, linked from the footer and topic pages.
 export const SISTER_PROJECTS = {
   lingjo: {
     name: "Lingjo",
@@ -35,3 +33,4 @@ export const SISTER_PROJECTS = {
     description: "A free tracker for logging language study time, including conversation practice.",
   },
 };
+

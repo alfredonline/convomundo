@@ -13,3 +13,13 @@ export function excerpt(text: string, max = 155) {
 export function foldForSearch(text: string) {
   return text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
 }
+
+export function firstSentences(text: string, count: number) {
+  const clean = text.trim();
+  const sentences = clean.match(/.+?(?:[.!?](?=\s|$)|[。！？]|$)/g);
+  return sentences ? sentences.slice(0, count).join("").trim() : clean;
+}
+
+export function plural(count: number, word: string) {
+  return `${count} ${count === 1 ? word : `${word}s`}`;
+}

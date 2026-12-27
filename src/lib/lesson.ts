@@ -24,15 +24,3 @@ const FOLLOW_UPS: Record<string, string[]> = {
 export function followUpsFor(language?: string) {
   return FOLLOW_UPS[language ?? ""] ?? FOLLOW_UPS.English;
 }
-
-const LANGUAGE_CODES: Record<string, string> = {
-  English: "en",
-  Spanish: "es",
-  French: "fr",
-  Italian: "it",
-  "Chinese (Simplified)": "zh-CN",
-};
-
-export function languageCode(language?: string) {
-  return LANGUAGE_CODES[language ?? ""];
-}

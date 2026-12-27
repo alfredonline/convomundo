@@ -10,7 +10,7 @@ export async function GET(request: Request) {
     const topics = await getTopics(language);
     return NextResponse.json(topics);
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Unknown error";
-    return NextResponse.json({ message }, { status: 500 });
+    console.error(error);
+    return NextResponse.json({ message: "Something went wrong" }, { status: 500 });
   }
 }

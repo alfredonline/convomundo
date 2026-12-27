@@ -35,13 +35,28 @@ The app will be available at `http://localhost:3000`.
 
 ## Available routes
 
-- `/`
-- `/languages`
-- `/topic/[language]/[id]`
-- `/work-with-us`
-- `/api/topics?lang=English`
-- `/api/topics/:id`
-- `/api/languages`
+- `/`, `/topics`, `/languages`
+- `/{code}` (language hub), for example `/en`
+- `/{code}/conversation-topics` and `/{code}/conversation-topics/{slug}` (plus `/words`)
+- `/{code}/categories/{category}`
+- `/teaching-tools`, `/teaching-tools/question-generator`
+- `/about`, `/work-with-us`
+- `/api/topics?lang=English`, `/api/topics/:id`, `/api/languages`
+
+Old `/topic/{language}/{id}` addresses redirect permanently to the new ones.
+
+## Adding a topic
+
+New topics get a readable address from their title. To choose the address or the category, add the
+topic's database ID to `src/data/topic-registry.ts`. Do not change a slug once it is published.
+A topic document with `draft: true` is not shown.
+
+## Checks
+
+```bash
+npm run typecheck
+npm test
+```
 
 ## Build for production
 
@@ -60,4 +75,3 @@ npm start
 ## Notes
 
 - The app now fetches topic data server-side through the shared Mongo data layer and exposes matching Next.js API routes for client or external access.
-- Legacy AWS/Terraform files are still in `infra/` if you want to reference the previous hosting setup while moving to Vercel.
