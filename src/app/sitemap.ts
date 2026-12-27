@@ -1,26 +1,36 @@
 import type { MetadataRoute } from "next";
-import { SITE_BASE_URL } from "@/lib/constants";
-import { languagePath, topicPath } from "@/lib/paths";
-import { getTopics } from "@/lib/topics";
+import { categoriesIn, getTopicIndex, languagesIn } from "@/lib/catalog";
+import { CATEGORY_HUB_MINIMUM } from "@/lib/categories";
+import { categoryPath, directoryPath, hubPath } from "@/lib/paths";
+import { absoluteUrl } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
 // A database error is left to fail the request: a partial sitemap would look like removed pages.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const topics = await getTopics();
-  const languages = [...new Set(topics.flatMap((topic) => topic.language ?? []))];
+  const index = await getTopicIndex();
   const paths = [
     "/",
+    "/topics",
     "/languages",
+    "/teaching-tools",
+    "/teaching-tools/question-generator",
+    "/about",
     "/work-with-us",
-    ...languages.filter((language) => language !== "English").map(languagePath),
   ];
 
+  for (const language of languagesIn(index)) {
+    paths.push(hubPath(language.code), directoryPath(language.code));
+    for (const category of categoriesIn(index.filter((topic) => topic.languageCode === language.code))) {
+      if (category.topics.length >= CATEGORY_HUB_MINIMUM) paths.push(categoryPath(language.code, category.slug));
+    }
+  }
+
   return [
-    ...paths.map((path) => ({ url: `${SITE_BASE_URL}${path}` })),
-    ...topics.map((topic) => ({
-      url: `${SITE_BASE_URL}${topicPath(topic.language, topic._id)}`,
-      lastModified: topic.createdAt,
+    ...paths.map((path) => ({ url: absoluteUrl(path) })),
+    ...index.map((topic) => ({
+      url: absoluteUrl(topic.path),
+      lastModified: topic.updatedAt ?? topic.createdAt,
     })),
   ];
 }

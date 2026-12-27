@@ -8,7 +8,7 @@ export async function GET() {
     const languages = await getLanguages();
     return NextResponse.json(languages);
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Unknown error";
-    return NextResponse.json({ message }, { status: 500 });
+    console.error(error);
+    return NextResponse.json({ message: "Something went wrong" }, { status: 500 });
   }
 }
