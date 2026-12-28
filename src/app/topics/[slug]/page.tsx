@@ -74,8 +74,8 @@ export default async function TopicPage({ params, searchParams }: Props) {
         </Link>
       ) : null}
       <h1 className="title-page mt-2">{heading(topic)}</h1>
-      {intro ? <p className="mt-4 max-w-2xl text-lg text-muted">{intro}</p> : null}
-      <p className="mt-3 text-sm font-semibold">
+      {intro ? <p className="mt-3 max-w-2xl text-muted sm:mt-4 sm:text-lg">{intro}</p> : null}
+      <p className="mt-2 text-sm font-semibold sm:mt-3">
         {plural(topic.questionCount, "question")}
         {topic.vocabulary.length ? ` · ${plural(topic.vocabulary.length, "vocabulary word")}` : ""}
       </p>

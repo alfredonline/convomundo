@@ -126,42 +126,51 @@ export function TopicWorkspace({
     <>
       <div className={`screen-only page pb-16 ${picked.length ? "pb-28 lg:pb-16" : ""}`}>
         {header}
-        <div className="mt-6 flex flex-wrap gap-2">
-          <button type="button" onClick={start} className="btn btn-primary">
+        <div className="mt-4 grid grid-cols-3 gap-2 sm:mt-6 sm:flex sm:flex-wrap">
+          <button type="button" onClick={start} className="btn btn-primary col-span-3">
             <Play aria-hidden className="size-4" />
             Start conversation mode
           </button>
-          <button type="button" onClick={random} className="btn btn-secondary">
+          <button type="button" onClick={random} className="btn btn-secondary max-sm:px-2">
             <Shuffle aria-hidden className="size-4" />
-            Random question
+            <span>
+              Random<span className="max-sm:sr-only"> question</span>
+            </span>
           </button>
-          <button type="button" onClick={() => print("sheet")} className="btn btn-secondary">
+          <button type="button" onClick={() => print("sheet")} className="btn btn-secondary max-sm:px-2">
             <Printer aria-hidden className="size-4" />
             Print
           </button>
-          <button type="button" onClick={() => print("cards")} className="btn btn-secondary">
+          <button type="button" onClick={() => print("cards")} className="btn btn-secondary max-sm:px-2">
             <Scissors aria-hidden className="size-4" />
-            Speaking cards
+            <span>
+              <span className="max-sm:sr-only">Speaking </span>
+              <span className="max-sm:capitalize">cards</span>
+            </span>
           </button>
         </div>
 
-        <div className="mt-10 grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_21rem]">
+        <div className="mt-5 grid items-start gap-12 sm:mt-10 lg:grid-cols-[minmax(0,1fr)_21rem]">
           <div className="space-y-14">
             <section id="questions" aria-label="Questions">
               {levels.length > 1 ? (
-                <div role="group" aria-label="Filter by level" className="mb-8 flex flex-wrap gap-2">
+                <div role="group" aria-label="Filter by level" className="mb-5 flex gap-1 sm:mb-8 sm:flex-wrap sm:gap-2">
                   {[undefined, ...levels].map((code) => (
                     <button
                       key={code ?? "all"}
                       type="button"
-                      className="chip"
+                      className="chip max-sm:min-w-0 max-sm:flex-1 max-sm:justify-center max-sm:px-0"
                       aria-pressed={level === code}
                       onClick={() => {
                         setLevel(code);
                         updateUrl("level", code?.toLowerCase());
                       }}
                     >
-                      {code ?? "All levels"}
+                      {code ?? (
+                        <span>
+                          All<span className="max-sm:sr-only"> levels</span>
+                        </span>
+                      )}
                     </button>
                   ))}
                 </div>

@@ -53,3 +53,14 @@ test("topic filters combine", () => {
   assert.equal(filterTopics(topics, parseLibraryQuery({ level: "a1" })).length, 1);
   assert.equal(filterTopics(topics, parseLibraryQuery({ level: "a1", category: "hobbies-and-interests" })).length, 0);
 });
+
+test("topic text: every entry names an English topic and reads as plain sentences", () => {
+  const entries = JSON.parse(readFileSync(new URL("../content/topics.json", import.meta.url), "utf8"));
+  const slugs = Object.entries(TOPIC_REGISTRY).filter(([id]) => id.startsWith("652")).map(([, topic]) => topic.slug);
+  assert.deepEqual(Object.keys(entries).sort(), slugs.sort());
+  for (const { intro, vocabulary = [], exampleSentences = [] } of Object.values(entries)) {
+    assert.match(intro, /^Talk about [^—]+\.$/);
+    assert.equal(new Set(vocabulary).size, vocabulary.length);
+    assert.equal(new Set(exampleSentences).size, exampleSentences.length);
+  }
+});

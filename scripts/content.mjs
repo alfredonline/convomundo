@@ -48,7 +48,12 @@ if (command === "check") {
   const rows = drafts()
     .sort((a, b) => a.level.localeCompare(b.level) || a.topic.localeCompare(b.topic))
     .map((d) => `| ${d.level} | ${d.topic} | ${d.text} | ${d.status} |`);
-  writeFileSync(new URL("REVIEW.md", root), `# New questions for review\n\n| Level | Topic | Question | Status |\n|---|---|---|---|\n${rows.join("\n")}\n`);
+  const topicText = Object.entries(read("topics.json")).map(([slug, text]) =>
+    [`### ${slug}`, text.intro, text.vocabulary && `**Vocabulary:** ${text.vocabulary.join(", ")}`, text.exampleSentences?.map((line) => `- ${line}`).join("\n")]
+      .filter(Boolean)
+      .join("\n\n")
+  );
+  writeFileSync(new URL("REVIEW.md", root), `# New questions for review\n\n| Level | Topic | Question | Status |\n|---|---|---|---|\n${rows.join("\n")}\n\n## Topic introductions, vocabulary and examples\n\n${topicText.join("\n\n")}\n`);
   console.log("Wrote content/REVIEW.md");
 } else if (command === "publish") {
   const name = argument?.split(/[\\/]/).pop();

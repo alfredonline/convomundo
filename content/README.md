@@ -7,6 +7,7 @@ top of them, so nothing in the database has to change.
 |---|---|
 | `levels.json` | English level of each database question, keyed by topic ID and question code |
 | `corrections.json` | Replacement wording for a question, keyed by question code |
+| `topics.json` | Introduction for each topic, and replacement vocabulary or example sentences where the database had gaps |
 | `drafts/*.json` | New questions. They appear on the site only when `status` is `"published"` |
 
 Levels are an editorial estimate, not a formal CEFR assessment.
