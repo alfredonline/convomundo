@@ -1,0 +1,238 @@
+{
+ "pets": {
+  "intro": "Talk about the animals you live with, the ones you would like and how people look after them."
+ },
+ "photography": {
+  "intro": "Talk about the photos you take, the ones you keep and what you think about sharing them."
+ },
+ "culture": {
+  "intro": "Talk about customs, festivals and everyday habits, in your own country and in others."
+ },
+ "languages": {
+  "intro": "Talk about the languages you speak, the ones you want to learn and how you study them."
+ },
+ "environment": {
+  "intro": "Talk about pollution, recycling, climate and what people can do where they live."
+ },
+ "fashion": {
+  "intro": "Talk about what you like to wear, how you shop and whether trends matter to you."
+ },
+ "nature": {
+  "intro": "Talk about your favourite places outdoors, wildlife and time spent away from the city."
+ },
+ "sports": {
+  "intro": "Talk about the sports you play or watch, the teams you follow and keeping active."
+ },
+ "health": {
+  "intro": "Talk about sleep, food, exercise, stress and the habits that help you feel well."
+ },
+ "education": {
+  "intro": "Talk about school, teachers, exams and the best ways to learn something new."
+ },
+ "movies": {
+  "intro": "Talk about the films you love, the ones you avoid and where you like to watch them."
+ },
+ "books": {
+  "intro": "Talk about what you read, the stories you remember and how your reading has changed."
+ },
+ "family": {
+  "intro": "Talk about your relatives, family traditions and how family life is changing."
+ },
+ "business": {
+  "intro": "Talk about work, companies, leadership and what makes a business succeed."
+ },
+ "weather": {
+  "intro": "Talk about seasons, forecasts, storms and how the weather changes your plans."
+ },
+ "travel": {
+  "intro": "Talk about holidays, trips you remember, places you want to see and how you get around.",
+  "vocabulary": [
+   "travel",
+   "holiday",
+   "trip",
+   "journey",
+   "destination",
+   "itinerary",
+   "booking",
+   "flight",
+   "luggage",
+   "passport",
+   "accommodation",
+   "hostel",
+   "sightseeing",
+   "landmark",
+   "souvenir",
+   "local cuisine",
+   "public transport",
+   "delay",
+   "jet lag",
+   "culture shock"
+  ]
+ },
+ "science": {
+  "intro": "Talk about discoveries, research and the ways science affects everyday life.",
+  "vocabulary": [
+   "science",
+   "scientist",
+   "research",
+   "experiment",
+   "laboratory",
+   "theory",
+   "evidence",
+   "discovery",
+   "data",
+   "hypothesis",
+   "breakthrough",
+   "physics",
+   "chemistry",
+   "biology",
+   "astronomy",
+   "genetics",
+   "ecology",
+   "vaccine",
+   "space exploration",
+   "ethics"
+  ],
+  "exampleSentences": [
+   "The scientific method is a systematic approach used to investigate natural phenomena.",
+   "One of the most fascinating areas of scientific research is nanotechnology.",
+   "Recent scientific discoveries have revolutionised our understanding of genetics.",
+   "I admire Marie Curie for her groundbreaking work on radioactivity.",
+   "Science and religion can coexist harmoniously when we respect each other's beliefs.",
+   "Visiting a science museum can be an enlightening experience for people of all ages.",
+   "Discussing scientific topics with friends and family can lead to engaging conversations.",
+   "Scientific consensus supports the reality of climate change and the need for action.",
+   "Space exploration has the potential to unlock many mysteries of the universe.",
+   "Ethical considerations in scientific research are essential to protect human rights.",
+   "We did a simple experiment to see how plants react to light.",
+   "The researchers spent years collecting data before they published it.",
+   "I was never very good at chemistry, but I enjoyed biology.",
+   "A good theory can be tested against evidence.",
+   "The telescope has shown us galaxies that are very far away.",
+   "Vaccines are tested carefully before they are approved.",
+   "I like programmes that explain science in everyday language.",
+   "Many discoveries happen by accident.",
+   "Scientists from different countries often work on the same project.",
+   "I would like to know more about how the human brain works."
+  ]
+ },
+ "technology": {
+  "intro": "Talk about phones, the internet, new inventions and how they change the way we live.",
+  "vocabulary": [
+   "technology",
+   "device",
+   "smartphone",
+   "laptop",
+   "app",
+   "software",
+   "website",
+   "internet",
+   "social media",
+   "password",
+   "privacy",
+   "update",
+   "battery",
+   "artificial intelligence",
+   "automation",
+   "robot",
+   "innovation",
+   "screen time",
+   "online security",
+   "digital skills"
+  ]
+ },
+ "history": {
+  "intro": "Talk about the past, the people and events that interest you and what we can learn from them.",
+  "vocabulary": [
+   "history",
+   "historical",
+   "century",
+   "decade",
+   "ancient",
+   "modern",
+   "empire",
+   "civilisation",
+   "revolution",
+   "monarchy",
+   "independence",
+   "invention",
+   "artefact",
+   "monument",
+   "archive",
+   "archaeology",
+   "historian",
+   "timeline",
+   "heritage",
+   "primary source"
+  ],
+  "exampleSentences": [
+   "History was my favourite subject at school.",
+   "I find ancient civilisations fascinating.",
+   "We visited a castle that was built hundreds of years ago.",
+   "My grandparents often tell stories about life when they were young.",
+   "The museum has a collection of objects from the Roman period.",
+   "This building is an important part of our local heritage.",
+   "I recently watched a documentary about the first journey to the Moon.",
+   "Historians do not always agree about why things happened.",
+   "The invention of the printing press changed how ideas spread.",
+   "There is a monument in the town square that remembers those who died.",
+   "I would love to know more about where my family came from.",
+   "Old photographs can tell us a lot about everyday life.",
+   "The country became independent in the last century.",
+   "Learning dates is less interesting to me than learning about people.",
+   "We studied the causes of the war in class.",
+   "Some traditions have survived for many generations.",
+   "The city has changed enormously over the past fifty years.",
+   "She is writing a book about a forgotten inventor.",
+   "Looking at the past can help us understand the present.",
+   "If I could visit any period, I would choose ancient Egypt."
+  ]
+ },
+ "art": {
+  "intro": "Talk about paintings, museums, creativity and the art you like or do not understand.",
+  "vocabulary": [
+   "artwork",
+   "artist",
+   "painting",
+   "drawing",
+   "sculpture",
+   "canvas",
+   "gallery",
+   "museum",
+   "exhibition",
+   "portrait",
+   "landscape",
+   "abstract",
+   "realism",
+   "impressionism",
+   "modern art",
+   "street art",
+   "masterpiece",
+   "palette",
+   "creativity",
+   "inspiration"
+  ],
+  "exampleSentences": [
+   "Creating artwork is a wonderful way to express your artistic vision.",
+   "Visiting an art gallery can be an inspiring experience for art lovers.",
+   "Her artistic style is both unique and captivating.",
+   "The art class I attended helped me improve my artistic abilities.",
+   "Public art installations can add a touch of creativity to a city's landscape.",
+   "I appreciate traditional art forms, but contemporary art also has its charm.",
+   "Taking an art workshop was a fantastic way to learn new techniques.",
+   "Artistic genius often shines through in a masterpiece.",
+   "Artistic creations can convey powerful messages to society.",
+   "Art can have therapeutic benefits, promoting relaxation and reducing stress.",
+   "I have never been very good at drawing.",
+   "There is a huge mural on the wall near my house.",
+   "The exhibition was so popular that we had to queue.",
+   "He paints landscapes at the weekend.",
+   "I am not sure I understand abstract art.",
+   "This portrait makes me wonder what the person was thinking.",
+   "Entry to the museum is free on Sundays.",
+   "My daughter's drawings are all over the fridge.",
+   "The colours in that painting are very calming.",
+   "Some people think street art should be protected."
+  ]
+ }
+}

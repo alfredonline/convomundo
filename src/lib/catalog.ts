@@ -4,6 +4,7 @@ import { unstable_cache } from "next/cache";
 import { cache } from "react";
 import corrections from "../../content/corrections.json";
 import levels from "../../content/levels.json";
+import topicText from "../../content/topics.json";
 import { DRAFTS } from "@/data/drafts";
 import { TOPIC_REGISTRY } from "@/data/topic-registry";
 import { CATEGORIES, CATEGORY_PAGE_MINIMUM, categoryBySlug } from "@/lib/categories";
@@ -18,6 +19,7 @@ import type { LibraryTopic, TopicSummary } from "@/lib/types";
 
 const LEVEL_MAP = levels as Record<string, Record<string, Level>>;
 const CORRECTIONS = corrections as Record<string, string>;
+const TOPIC_TEXT = topicText as Record<string, { intro?: string; vocabulary?: string[]; exampleSentences?: string[] }>;
 
 async function buildLibrary(): Promise<LibraryTopic[]> {
   const topics = await getTopics("English");
@@ -56,7 +58,9 @@ async function buildLibrary(): Promise<LibraryTopic[]> {
     }
 
     const title = toBritish(topic.title);
-    const summary = toBritish(topic.summary ?? "").replace(/^\p{Ll}/u, (letter) => letter.toUpperCase());
+    const own = TOPIC_TEXT[slug];
+    const vocabulary = own?.vocabulary ?? (topic.vocabulary ?? []).map(toBritish);
+    const summary = (own?.intro ?? toBritish(topic.summary ?? "")).replace(/^\p{Ll}/u, (letter) => letter.toUpperCase());
     return {
       id: topic._id,
       title,
@@ -66,14 +70,14 @@ async function buildLibrary(): Promise<LibraryTopic[]> {
       teaser: excerpt(firstSentences(summary, 1), 110),
       image: topic.images?.[0],
       questionCount: questions.length,
-      vocabularyCount: topic.vocabulary?.length ?? 0,
+      vocabularyCount: vocabulary.length,
       levels: counts,
       createdAt: topic.createdAt,
       updatedAt: topic.updatedAt,
       summary,
       questions,
-      vocabulary: (topic.vocabulary ?? []).map(toBritish),
-      exampleSentences: (topic.exampleSentences ?? []).map(toBritish),
+      vocabulary,
+      exampleSentences: own?.exampleSentences ?? (topic.exampleSentences ?? []).map(toBritish),
       collocations: (topic.collocations ?? []).map(toBritish),
     };
   });
