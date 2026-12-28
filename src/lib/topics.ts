@@ -47,19 +47,14 @@ export async function getTopics(language?: string) {
   return topics.map((topic) => serializeTopic(topic as unknown as Record<string, unknown>));
 }
 
+/** Non-English topics stay in the database but are not published. */
 export async function getTopicById(id: string) {
   if (!mongoose.Types.ObjectId.isValid(id)) {
     return null;
   }
 
   await connectToDatabase();
-  const topic = await TopicModel.findOne({ _id: id, draft: { $ne: true } }).lean();
+  const topic = await TopicModel.findOne({ _id: id, draft: { $ne: true }, language: /^english$/i }).lean();
 
   return topic ? serializeTopic(topic as unknown as Record<string, unknown>) : null;
-}
-
-export async function getLanguages() {
-  await connectToDatabase();
-  const languages = await TopicModel.distinct("language", { draft: { $ne: true } });
-  return languages.sort((a, b) => a.localeCompare(b));
 }

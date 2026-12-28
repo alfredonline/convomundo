@@ -1,24 +1,30 @@
-// Everything the pages list is derived from this index, so a new topic in the database
-// shows up in the hubs, the library, related links and the sitemap without code changes.
+// Every page is built from this library: published English topics, with levels, corrections
+// and published new questions applied. A new topic in the database appears without code changes.
 import { unstable_cache } from "next/cache";
 import { cache } from "react";
+import corrections from "../../content/corrections.json";
+import levels from "../../content/levels.json";
+import { DRAFTS } from "@/data/drafts";
 import { TOPIC_REGISTRY } from "@/data/topic-registry";
-import { CATEGORIES, categoryBySlug } from "@/lib/categories";
-import { languageByName, sortLanguages, type Language } from "@/lib/languages";
-import { topicPath } from "@/lib/paths";
+import { CATEGORIES, CATEGORY_PAGE_MINIMUM, categoryBySlug } from "@/lib/categories";
+import { LEVELS, LEVEL_MINIMUM, type Level } from "@/lib/levels";
+import { categoryPath, topicPath } from "@/lib/paths";
+import { kindOf, questionCode, type Question } from "@/lib/questions";
 import { assignSlugs } from "@/lib/slug";
+import { toBritish } from "@/lib/spelling";
 import { excerpt, firstSentences } from "@/lib/text";
-import { getTopicById, getTopics } from "@/lib/topics";
-import type { TopicSummary } from "@/lib/types";
+import { getTopics } from "@/lib/topics";
+import type { LibraryTopic, TopicSummary } from "@/lib/types";
 
-const REVALIDATE_SECONDS = 300;
+const LEVEL_MAP = levels as Record<string, Record<string, Level>>;
+const CORRECTIONS = corrections as Record<string, string>;
 
-async function buildIndex(): Promise<TopicSummary[]> {
-  const topics = await getTopics();
+async function buildLibrary(): Promise<LibraryTopic[]> {
+  const topics = await getTopics("English");
   const slugs = assignSlugs(
     topics.map((topic) => ({
       id: topic._id,
-      language: languageByName(topic.language ?? "English").code,
+      language: "en",
       title: topic.title,
       createdAt: topic.createdAt,
       fixed: TOPIC_REGISTRY[topic._id]?.slug ?? topic.slug,
@@ -26,78 +32,90 @@ async function buildIndex(): Promise<TopicSummary[]> {
   );
 
   return topics.map((topic) => {
-    const language = languageByName(topic.language ?? "English");
     const slug = slugs.get(topic._id)!;
-    const category = categoryBySlug(topic.category) ?? categoryBySlug(TOPIC_REGISTRY[topic._id]?.category);
+    // Database questions keep their order, so shared lesson links still point at the same ones.
+    const questions: Question[] = (topic.questions ?? []).map((original) => {
+      const code = questionCode(original);
+      const text = toBritish(CORRECTIONS[code] ?? original);
+      return { id: code, text, level: LEVEL_MAP[topic._id]?.[code], kind: kindOf(text) };
+    });
+    for (const draft of DRAFTS) {
+      if (draft.status !== "published" || draft.topic !== slug) continue;
+      questions.push({
+        id: questionCode(draft.text),
+        text: draft.text,
+        level: draft.level,
+        kind: kindOf(draft.text),
+        ...(draft.followUps ? { followUps: draft.followUps } : {}),
+      });
+    }
+
+    const counts: Partial<Record<Level, number>> = {};
+    for (const question of questions) {
+      if (question.level) counts[question.level] = (counts[question.level] ?? 0) + 1;
+    }
+
+    const title = toBritish(topic.title);
+    const summary = toBritish(topic.summary ?? "").replace(/^\p{Ll}/u, (letter) => letter.toUpperCase());
     return {
       id: topic._id,
-      title: topic.title,
+      title,
       slug,
-      path: topicPath(language.code, slug),
-      languageCode: language.code,
-      languageName: language.name,
-      htmlLang: language.htmlLang,
-      category: category?.slug,
-      teaser: excerpt(firstSentences(topic.summary ?? "", 1), 110),
+      path: topicPath(slug),
+      category: (categoryBySlug(topic.category) ?? categoryBySlug(TOPIC_REGISTRY[topic._id]?.category))?.slug,
+      teaser: excerpt(firstSentences(summary, 1), 110),
       image: topic.images?.[0],
-      questionCount: topic.questions?.length ?? 0,
+      questionCount: questions.length,
       vocabularyCount: topic.vocabulary?.length ?? 0,
-      exampleCount: topic.exampleSentences?.length ?? 0,
-      collocationCount: topic.collocations?.length ?? 0,
+      levels: counts,
       createdAt: topic.createdAt,
       updatedAt: topic.updatedAt,
-      sampleQuestion: topic.questions?.[0],
+      summary,
+      questions,
+      vocabulary: (topic.vocabulary ?? []).map(toBritish),
+      exampleSentences: (topic.exampleSentences ?? []).map(toBritish),
+      collocations: (topic.collocations ?? []).map(toBritish),
     };
   });
 }
 
-export const getTopicIndex = cache(
-  unstable_cache(buildIndex, ["topic-index"], { revalidate: REVALIDATE_SECONDS, tags: ["topics"] })
+export const getLibrary = cache(
+  unstable_cache(buildLibrary, ["english-library"], { revalidate: 300, tags: ["topics"] })
 );
 
-export const getTopic = cache(
-  unstable_cache((id: string) => getTopicById(id), ["topic"], {
-    revalidate: REVALIDATE_SECONDS,
-    tags: ["topics"],
-  })
-);
-
-export interface LanguageCount extends Language {
-  topicCount: number;
-  questionCount: number;
+export function summaryOf(topic: LibraryTopic): TopicSummary {
+  const { id, title, slug, path, category, teaser, image, questionCount, vocabularyCount, levels, createdAt, updatedAt } = topic;
+  return { id, title, slug, path, category, teaser, image, questionCount, vocabularyCount, levels, createdAt, updatedAt };
 }
 
-/** Only languages that have published topics. */
-export function languagesIn(index: TopicSummary[]): LanguageCount[] {
-  const counts = new Map<string, LanguageCount>();
-  for (const topic of index) {
-    const current = counts.get(topic.languageCode) ?? {
-      ...languageByName(topic.languageName),
-      topicCount: 0,
-      questionCount: 0,
+/** Categories that have topics, each with where it should link. */
+export function categoriesIn<T extends TopicSummary>(topics: T[]) {
+  return CATEGORIES.map((category) => {
+    const own = topics.filter((topic) => topic.category === category.slug);
+    return {
+      ...category,
+      topics: own,
+      questionCount: own.reduce((total, topic) => total + topic.questionCount, 0),
+      href: own.length >= CATEGORY_PAGE_MINIMUM ? categoryPath(category.slug) : (own[0]?.path ?? "/topics"),
     };
-    current.topicCount += 1;
-    current.questionCount += topic.questionCount;
-    counts.set(topic.languageCode, current);
-  }
-  return [...counts.values()].sort(sortLanguages);
+  }).filter((category) => category.topics.length > 0);
 }
 
-/** Only categories that have published topics. */
-export function categoriesIn(index: TopicSummary[]) {
-  return CATEGORIES.map((category) => ({
-    ...category,
-    topics: index.filter((topic) => topic.category === category.slug),
-  })).filter((category) => category.topics.length > 0);
+/** All six levels with their counts. Only those marked available have a page. */
+export function levelsIn(topics: TopicSummary[]) {
+  return LEVELS.map((level) => {
+    const count = topics.reduce((total, topic) => total + (topic.levels[level.code] ?? 0), 0);
+    return { ...level, count, available: count >= LEVEL_MINIMUM };
+  });
 }
 
-export function relatedTopics(index: TopicSummary[], topic: TopicSummary, limit = 4) {
-  if (!topic.category) return [];
-  const same = index.filter(
-    (item) => item.languageCode === topic.languageCode && item.category === topic.category
+export function relatedTopics<T extends TopicSummary>(topics: T[], topic: TopicSummary, limit = 3) {
+  const ordered = [...topics].sort(
+    (a, b) =>
+      Number(b.category === topic.category) - Number(a.category === topic.category) || a.title.localeCompare(b.title)
   );
-  // Start after the current topic, so links are spread across the whole category.
-  const ordered = [...same].sort((a, b) => a.title.localeCompare(b.title));
+  const same = ordered.filter((item) => item.category === topic.category && item.id !== topic.id);
   const at = ordered.findIndex((item) => item.id === topic.id);
-  return [...ordered.slice(at + 1), ...ordered.slice(0, at)].slice(0, limit);
+  const others = [...ordered.slice(at + 1), ...ordered.slice(0, at)].filter((item) => item.category !== topic.category);
+  return [...same, ...others].slice(0, limit);
 }

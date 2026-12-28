@@ -1,6 +1,6 @@
 # ConvoMundo
 
-ConvoMundo is a Next.js app for language teachers and learners. It serves conversation topics, questions, vocabulary, and classroom-ready prompts from MongoDB.
+ConvoMundo is a Next.js app for English learners, teachers and tutors. It serves conversation topics, questions, vocabulary, and classroom-ready prompts from MongoDB.
 
 ## Stack
 
@@ -35,15 +35,22 @@ The app will be available at `http://localhost:3000`.
 
 ## Available routes
 
-- `/`, `/topics`, `/languages`
-- `/{code}` (language hub), for example `/en`
-- `/{code}/conversation-topics` and `/{code}/conversation-topics/{slug}` (plus `/words`)
-- `/{code}/categories/{category}`
-- `/teaching-tools`, `/teaching-tools/question-generator`
+- `/`, `/topics`, `/topics/{slug}` (plus `/words`)
+- `/categories/{category}`, `/levels`, `/levels/{a1-c2}`
+- `/question-generator`, `/teachers`
 - `/about`, `/work-with-us`
-- `/api/topics?lang=English`, `/api/topics/:id`, `/api/languages`
+- `/api/topics`, `/api/topics/:id`, `/api/languages`
 
-Old `/topic/{language}/{id}` addresses redirect permanently to the new ones.
+The site is English only. Topics in other languages stay in the database but are not shown, and
+their old addresses return `410 Gone`. Old English addresses redirect permanently (`src/proxy.ts`
+and `src/app/topic/`).
+
+A level or category page exists only when it has enough content.
+
+## Levels and new questions
+
+Question levels, wording corrections and new question drafts are kept in `content/`. See
+[content/README.md](content/README.md).
 
 ## Adding a topic
 
@@ -56,6 +63,7 @@ A topic document with `draft: true` is not shown.
 ```bash
 npm run typecheck
 npm test
+npm run content:check
 ```
 
 ## Build for production

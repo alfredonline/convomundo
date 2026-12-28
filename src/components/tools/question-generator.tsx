@@ -1,183 +1,180 @@
 "use client";
 
-import { Presentation, Shuffle } from "lucide-react";
+import { Play, Shuffle } from "lucide-react";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ClassroomMode } from "@/components/lesson/classroom-mode";
+import { CopyButton } from "@/components/questions/copy-button";
 import { track } from "@/lib/analytics";
+import { FOLLOW_UPS } from "@/lib/lesson";
+import type { Level } from "@/lib/levels";
 
-export interface GeneratorLanguage {
-  code: string;
-  name: string;
-  htmlLang: string;
-  topics: { id: string; title: string; path: string; questionCount: number }[];
+export interface GeneratorTopic {
+  slug: string;
+  title: string;
+  questions: { text: string; level?: Level; followUps?: string[] }[];
 }
 
-type Drawn = { text: string; topic: string; path: string };
-
-export function QuestionGenerator({ languages }: { languages: GeneratorLanguage[] }) {
-  const [code, setCode] = useState(languages[0]?.code ?? "");
-  const [chosen, setChosen] = useState<string[]>([]);
-  const [current, setCurrent] = useState<Drawn | null>(null);
+export function QuestionGenerator({
+  topics,
+  levels,
+  initialTopic,
+  initialLevel,
+  drawOnArrival,
+}: {
+  topics: GeneratorTopic[];
+  levels: Level[];
+  initialTopic: string;
+  initialLevel: string;
+  drawOnArrival: boolean;
+}) {
+  const [topic, setTopic] = useState(initialTopic);
+  const [level, setLevel] = useState(initialLevel);
+  // Positions in the history let "Previous" go back.
+  const [history, setHistory] = useState<{ text: string; slug: string; title: string; followUps?: string[] }[]>([]);
+  const [at, setAt] = useState(0);
+  const [followUp, setFollowUp] = useState<number | null>(null);
   const [presenting, setPresenting] = useState<string[] | null>(null);
-  const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
-  const cache = useRef(new Map<string, string[]>());
-  const used = useRef(new Set<string>());
 
-  const language = languages.find((item) => item.code === code);
-  if (!language) return <p className="panel p-6 text-muted">There are no topics to draw from yet.</p>;
-
-  const selected = language.topics.filter((topic) => chosen.includes(topic.id));
+  const pool = topics
+    .filter((item) => !topic || item.slug === topic)
+    .flatMap((item) =>
+      item.questions
+        .filter((question) => !level || question.level === level)
+        .map((question) => ({ ...question, slug: item.slug, title: item.title }))
+    );
+  const current = history[at];
+  const followUps = current?.followUps ?? FOLLOW_UPS;
 
   const reset = () => {
-    setCurrent(null);
-    used.current.clear();
+    setHistory([]);
+    setAt(0);
+    setFollowUp(null);
   };
 
-  // Questions are fetched only for the topics that were ticked.
-  const loadPool = async (): Promise<Drawn[] | null> => {
-    setStatus("loading");
-    try {
-      const pools = await Promise.all(
-        selected.map(async (topic) => {
-          let questions = cache.current.get(topic.id);
-          if (!questions) {
-            const response = await fetch(`/api/topics/${topic.id}`);
-            if (!response.ok) throw new Error(String(response.status));
-            questions = ((await response.json()) as { questions?: string[] }).questions ?? [];
-            cache.current.set(topic.id, questions);
-          }
-          return questions.map((text) => ({ text, topic: topic.title, path: topic.path }));
-        })
-      );
-      setStatus("idle");
-      return pools.flat();
-    } catch {
-      setStatus("error");
-      return null;
+  const next = useCallback(() => {
+    setFollowUp(null);
+    if (at < history.length - 1) return setAt(at + 1);
+    if (!pool.length) return;
+    const seen = new Set(history.map((item) => item.text));
+    let unused = pool.filter((item) => !seen.has(item.text));
+    const restarting = !unused.length;
+    if (restarting) unused = pool.filter((item) => item.text !== current?.text);
+    const choice = (unused.length ? unused : pool)[Math.floor(Math.random() * (unused.length || pool.length))];
+    const kept = restarting ? [] : history;
+    setHistory([...kept, choice]);
+    setAt(kept.length);
+    track("generator_use", { topic: topic || "all", level: level || "all" });
+  }, [at, history, pool, current, topic, level]);
+
+  const latestNext = useRef(next);
+  useEffect(() => {
+    latestNext.current = next;
+  }, [next]);
+
+  // Draws once when the address asks for it. After the first paint, so that the server's markup
+  // is not changed during hydration.
+  useEffect(() => {
+    if (!drawOnArrival) return;
+    const frame = requestAnimationFrame(() => latestNext.current());
+    return () => cancelAnimationFrame(frame);
+  }, [drawOnArrival]);
+
+  const present = () => {
+    const texts = pool.map((item) => item.text);
+    for (let i = texts.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [texts[i], texts[j]] = [texts[j], texts[i]];
     }
-  };
-
-  const draw = async () => {
-    const pool = await loadPool();
-    if (!pool?.length) return;
-    let unused = pool.filter((item) => !used.current.has(item.text));
-    if (!unused.length) {
-      used.current.clear();
-      unused = pool.filter((item) => item.text !== current?.text);
-    }
-    const next = (unused.length ? unused : pool)[Math.floor(Math.random() * (unused.length || pool.length))];
-    used.current.add(next.text);
-    setCurrent(next);
-    track("generator_use", { language: code, topics: selected.length });
-  };
-
-  const present = async () => {
-    const pool = await loadPool();
-    if (!pool?.length) return;
-    const texts = pool.map((item) => item.text).sort(() => Math.random() - 0.5);
     // Start from the question on screen, if there is one.
     setPresenting(current ? [current.text, ...texts.filter((text) => text !== current.text)] : texts);
-    track("classroom_launch", { item: "question-generator" });
+    track("classroom_launch", { item: topic || "question-generator" });
   };
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
-      <div className="panel p-5">
-        <label className="block text-sm font-semibold">
-          Language
-          <select
-            value={code}
-            onChange={(event) => {
-              setCode(event.target.value);
-              setChosen([]);
-              reset();
-            }}
-            className="field mt-1 font-normal"
-          >
-            {languages.map((item) => (
-              <option key={item.code} value={item.code}>
-                {item.name}
+    <div>
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="w-full text-sm font-semibold sm:w-64">
+          Topic
+          <select value={topic} onChange={(e) => { setTopic(e.target.value); reset(); }} className="field mt-1 font-normal">
+            <option value="">All topics</option>
+            {topics.map((item) => (
+              <option key={item.slug} value={item.slug}>
+                {item.title}
               </option>
             ))}
           </select>
         </label>
-        <fieldset className="mt-4">
-          <legend className="text-sm font-semibold">Topics ({selected.length} chosen)</legend>
-          <div className="mt-1 mb-2 flex gap-4 text-sm">
-            <button type="button" className="link cursor-pointer" onClick={() => { setChosen(language.topics.map((t) => t.id)); reset(); }}>
-              Select all
-            </button>
-            <button type="button" className="link cursor-pointer" onClick={() => { setChosen([]); reset(); }}>
-              Clear
-            </button>
-          </div>
-          <div className="max-h-80 overflow-y-auto rounded-lg border border-line">
-            {language.topics.map((topic) => (
-              <label key={topic.id} className="flex cursor-pointer gap-3 px-3 py-2 hover:bg-canvas">
-                <input
-                  type="checkbox"
-                  className="mt-1 size-4 shrink-0 accent-ink"
-                  checked={chosen.includes(topic.id)}
-                  onChange={() => {
-                    setChosen((ids) => (ids.includes(topic.id) ? ids.filter((id) => id !== topic.id) : [...ids, topic.id]));
-                    reset();
-                  }}
-                />
-                <span lang={language.htmlLang || undefined} className="text-sm">
-                  {topic.title}
-                </span>
-              </label>
+        <label className="w-full text-sm font-semibold sm:w-48">
+          Level
+          <select value={level} onChange={(e) => { setLevel(e.target.value); reset(); }} className="field mt-1 font-normal">
+            <option value="">All levels</option>
+            {levels.map((code) => (
+              <option key={code} value={code}>
+                {code}
+              </option>
             ))}
-          </div>
-        </fieldset>
+          </select>
+        </label>
+        <p role="status" className="py-3 text-sm text-muted">
+          {pool.length} {pool.length === 1 ? "question" : "questions"}
+        </p>
       </div>
 
-      <div className="panel flex min-h-96 flex-col items-center justify-center gap-6 p-6 text-center">
-        <div aria-live="polite">
+      <div className="mt-6 flex min-h-[22rem] flex-col items-center justify-center gap-6 rounded-3xl bg-blue p-6 text-center sm:p-12">
+        <div aria-live="polite" className="max-w-3xl">
           {current ? (
-            <>
-              <p lang={language.htmlLang || undefined} className="font-display text-3xl font-bold text-ink sm:text-4xl">
-                {current.text}
-              </p>
-              <p className="mt-4 text-sm text-muted">
+            <div key={current.text} className="animate-[fade_200ms_ease-out]">
+              <p className="font-display text-3xl font-extrabold tracking-tight text-balance sm:text-5xl">{current.text}</p>
+              <p className="mt-4 text-muted">
                 From{" "}
-                <Link href={current.path} className="link">
-                  <span lang={language.htmlLang || undefined}>{current.topic}</span>
+                <Link href={`/topics/${current.slug}`} className="link">
+                  {current.title}
                 </Link>
               </p>
-            </>
+              {followUp !== null ? (
+                <p className="mt-4 text-xl font-semibold">{followUps[followUp % followUps.length]}</p>
+              ) : null}
+            </div>
           ) : (
-            <p className="text-muted">
-              {selected.length ? "Ready when you are." : "Choose at least one topic to draw a question."}
+            <p className="text-xl font-semibold">
+              {pool.length ? "Ready when you are." : "No questions match. Choose another topic or level."}
             </p>
           )}
-          {status === "error" ? (
-            <p className="mt-3 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
-              The questions could not be loaded. Check your connection and try again.
-            </p>
+        </div>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          {history.length > 1 ? (
+            <button type="button" className="btn btn-secondary" disabled={at === 0} onClick={() => { setAt(at - 1); setFollowUp(null); }}>
+              Previous
+            </button>
+          ) : null}
+          <button type="button" onClick={next} disabled={!pool.length} className="btn btn-primary">
+            <Shuffle aria-hidden className="size-4" />
+            {current ? "Next question" : "Get a question"}
+          </button>
+          {current ? (
+            <>
+              <button type="button" className="btn btn-secondary" onClick={() => setFollowUp((value) => (value === null ? 0 : value + 1))}>
+                Follow-up
+              </button>
+              <CopyButton key={current.text} text={current.text} />
+            </>
           ) : null}
         </div>
-        <div className="flex flex-wrap justify-center gap-2">
-          <button type="button" onClick={draw} disabled={!selected.length || status === "loading"} className="btn btn-primary">
-            <Shuffle aria-hidden className="size-4" />
-            {current ? "Skip to another" : "Generate a question"}
-          </button>
-          <button type="button" onClick={present} disabled={!selected.length || status === "loading"} className="btn btn-secondary">
-            <Presentation aria-hidden className="size-4" />
-            Presentation mode
-          </button>
-        </div>
       </div>
+
+      <button type="button" onClick={present} disabled={!pool.length} className="btn btn-secondary mt-6">
+        <Play aria-hidden className="size-4" />
+        Start conversation mode
+      </button>
 
       {presenting ? (
         <ClassroomMode
           onClose={() => setPresenting(null)}
-          topicTitle="Random questions"
-          topicLanguage={language.name}
-          htmlLang={language.htmlLang}
+          topicTitle={topics.find((item) => item.slug === topic)?.title ?? "Conversation questions"}
           questions={presenting}
           vocabulary={[]}
+          followUpsByQuestion={Object.fromEntries(pool.map((item) => [item.text, item.followUps]))}
         />
       ) : null}
     </div>

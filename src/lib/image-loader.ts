@@ -9,7 +9,8 @@ export default function imageLoader({ src, width, quality }: { src: string; widt
     url.searchParams.set("w", String(width));
     url.searchParams.set("q", String(quality ?? 70));
     url.searchParams.set("auto", "format");
-    url.searchParams.set("fit", "max");
+    // An aspect ratio ("ar") in the address asks for a crop; otherwise only resize.
+    if (!url.searchParams.has("ar")) url.searchParams.set("fit", "max");
     url.searchParams.delete("h");
     return url.toString();
   }

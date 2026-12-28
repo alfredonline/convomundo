@@ -20,6 +20,9 @@ export function firstSentences(text: string, count: number) {
   return sentences ? sentences.slice(0, count).join("").trim() : clean;
 }
 
+/** Days since 1970, for things that change daily. */
+export const dayNumber = () => Math.floor(Date.now() / 86_400_000);
+
 export function plural(count: number, word: string) {
   return `${count} ${count === 1 ? word : `${word}s`}`;
 }
