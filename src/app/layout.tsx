@@ -7,6 +7,7 @@ import { Footer } from "@/components/layout/footer";
 import { Header } from "@/components/layout/header";
 import { categoriesIn, getLibrary, levelsIn } from "@/lib/catalog";
 import { SHARE_IMAGE, SITE_BASE_URL, SITE_NAME } from "@/lib/constants";
+import { Analytics } from "@vercel/analytics/next";
 
 const description =
   "English conversation questions and speaking activities for learners, teachers and tutors.";
@@ -57,6 +58,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           <Footer {...nav} />
         </div>
         <AnalyticsEvents />
+        <Analytics />
       </body>
     </html>
   );
