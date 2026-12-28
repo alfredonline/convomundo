@@ -62,6 +62,7 @@ export function Footer({
           links={[
             { label: "About", href: "/about" },
             { label: "Suggest a topic", href: "/work-with-us" },
+            { label: "Privacy", href: "/privacy" },
           ]}
         />
       </div>

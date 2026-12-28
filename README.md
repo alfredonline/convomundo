@@ -38,7 +38,7 @@ The app will be available at `http://localhost:3000`.
 - `/`, `/topics`, `/topics/{slug}` (plus `/words`)
 - `/categories/{category}`, `/levels`, `/levels/{a1-c2}`
 - `/question-generator`, `/teachers`
-- `/about`, `/work-with-us`
+- `/about`, `/work-with-us`, `/privacy`
 - `/api/topics`, `/api/topics/:id`, `/api/languages`
 
 The site is English only. Topics in other languages stay in the database but are not shown, and

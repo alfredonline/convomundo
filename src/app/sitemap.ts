@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 // A database error is left to fail the request: a partial sitemap would look like removed pages.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const library = await getLibrary();
-  const paths = ["/", "/topics", "/levels", "/question-generator", "/teachers", "/about", "/work-with-us"];
+  const paths = ["/", "/topics", "/levels", "/question-generator", "/teachers", "/about", "/work-with-us", "/privacy"];
 
   for (const level of levelsIn(library)) if (level.available) paths.push(levelPath(level.code));
   for (const category of categoriesIn(library)) {
