@@ -1,77 +1,115 @@
 "use client";
 
-import { ListChecks, Presentation, Printer, X } from "lucide-react";
+import { ListChecks, Play, Printer, Scissors, Shuffle, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { ClassroomMode } from "@/components/lesson/classroom-mode";
 import { LessonHandout } from "@/components/lesson/handout";
 import { LessonPanel } from "@/components/lesson/lesson-panel";
+import { CopyButton } from "@/components/questions/copy-button";
 import { track } from "@/lib/analytics";
 import { serializeLesson } from "@/lib/lesson";
+import type { Level } from "@/lib/levels";
+import { KINDS, type Question } from "@/lib/questions";
 
 /** The interactive part of a topic page. Everything passed as children stays server rendered. */
 export function TopicWorkspace({
   slug,
   title,
-  languageName,
-  htmlLang,
   summary,
   questions,
   vocabulary,
   wordsPath,
   initialLesson,
+  initialLevel,
   header,
-  sectionNav,
   children,
   aside,
 }: {
   slug: string;
   title: string;
-  languageName: string;
-  htmlLang: string;
-  summary?: string;
-  questions: string[];
+  summary: string;
+  questions: Question[];
   vocabulary: string[];
   wordsPath: string;
   initialLesson: number[];
+  initialLevel?: Level;
   header: ReactNode;
-  sectionNav: ReactNode;
   children: ReactNode;
   aside: ReactNode;
 }) {
   const [picked, setPicked] = useState(initialLesson);
-  const [isTeaching, setIsTeaching] = useState(false);
+  const [level, setLevel] = useState<Level | undefined>(initialLevel);
+  const [teaching, setTeaching] = useState<string[] | null>(null);
+  const [format, setFormat] = useState<"sheet" | "cards">("sheet");
+  const [highlight, setHighlight] = useState<number | null>(null);
   const sheetRef = useRef<HTMLDialogElement>(null);
 
-  // With nothing ticked, classroom mode and the handout use every question.
-  const lessonQuestions = useMemo(
-    () => (picked.length ? picked.map((index) => questions[index]) : questions),
-    [questions, picked]
+  const levels = useMemo(
+    () => [...new Set(questions.flatMap((question) => (question.level ? [question.level] : [])))].sort(),
+    [questions]
   );
+  const texts = useMemo(() => questions.map((question) => question.text), [questions]);
+
+  // Grouped for reading. A lesson still refers to each question by its original position.
+  const groups = useMemo(() => {
+    const byKind = KINDS.map((group) => ({
+      ...group,
+      items: questions
+        .map((question, index) => ({ question, index }))
+        .filter(({ question }) => question.kind === group.kind && (!level || question.level === level)),
+    })).filter((group) => group.items.length);
+    // Numbering runs on from one group to the next.
+    return byKind.map((group, at) => {
+      const before = byKind.slice(0, at).reduce((total, earlier) => total + earlier.items.length, 0);
+      return { ...group, items: group.items.map((item, i) => ({ ...item, number: before + i + 1 })) };
+    });
+  }, [questions, level]);
+  const shown = groups.flatMap((group) => group.items);
+
+  // With nothing ticked, conversation mode and printing use the questions on screen.
+  const selection = picked.length ? picked.map((index) => texts[index]) : shown.map((item) => item.question.text);
+  const followUps = Object.fromEntries(questions.map((question) => [question.text, question.followUps]));
+
+  const updateUrl = (name: string, value: string | undefined) => {
+    const url = new URL(window.location.href);
+    if (value) url.searchParams.set(name, value);
+    else url.searchParams.delete(name);
+    // Updates the address bar without asking the server for the page again.
+    window.history.replaceState(null, "", url);
+  };
 
   const change = (next: number[]) => {
     if (picked.length === 0 && next.length > 0) track("lesson_create", { item: slug });
     setPicked(next);
-    const url = new URL(window.location.href);
-    if (next.length) url.searchParams.set("qs", serializeLesson(next));
-    else url.searchParams.delete("qs");
-    // Updates the address bar without asking the server for the page again.
-    window.history.replaceState(null, "", url);
+    updateUrl("qs", next.length ? serializeLesson(next) : undefined);
     if (!next.length) sheetRef.current?.close();
   };
 
   const toggle = (index: number) =>
     change(picked.includes(index) ? picked.filter((item) => item !== index) : [...picked, index]);
 
-  const teach = () => {
+  const start = () => {
     sheetRef.current?.close();
     track("classroom_launch", { item: slug });
-    setIsTeaching(true);
+    setTeaching(selection);
   };
 
-  const print = () => {
+  const print = (next: "sheet" | "cards") => {
     sheetRef.current?.close();
-    track("print", { item: slug });
+    track("print", { item: slug, format: next });
+    flushSync(() => setFormat(next));
     window.print();
+  };
+
+  const random = () => {
+    const others = shown.filter((item) => item.index !== highlight);
+    const pool = others.length ? others : shown;
+    if (!pool.length) return;
+    const next = pool[Math.floor(Math.random() * pool.length)].index;
+    setHighlight(next);
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.getElementById(`q-${next}`)?.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
   };
 
   // The bottom sheet is for small screens only.
@@ -82,85 +120,97 @@ export function TopicWorkspace({
     return () => wide.removeEventListener("change", close);
   }, []);
 
-  const panel = (
-    <LessonPanel questions={questions} picked={picked} htmlLang={htmlLang} onChange={change} onTeach={teach} onPrint={print} />
-  );
+  const panel = <LessonPanel questions={texts} picked={picked} onChange={change} onTeach={start} onPrint={print} />;
 
   return (
     <>
-      <div className={`screen-only page ${picked.length ? "pb-24 lg:pb-0" : ""}`}>
+      <div className={`screen-only page pb-16 ${picked.length ? "pb-28 lg:pb-16" : ""}`}>
         {header}
-        {questions.length ? (
-          <div className="mt-5 flex flex-wrap gap-2">
-            <button type="button" onClick={teach} className="btn btn-primary">
-              <Presentation aria-hidden className="size-4" />
-              Classroom mode
-            </button>
-            <button type="button" onClick={print} className="btn btn-secondary">
-              <Printer aria-hidden className="size-4" />
-              Print
-            </button>
-            <a href="#questions" className="btn btn-secondary">
-              <ListChecks aria-hidden className="size-4" />
-              Build a lesson
-            </a>
-          </div>
-        ) : null}
-        {sectionNav}
+        <div className="mt-6 flex flex-wrap gap-2">
+          <button type="button" onClick={start} className="btn btn-primary">
+            <Play aria-hidden className="size-4" />
+            Start conversation mode
+          </button>
+          <button type="button" onClick={random} className="btn btn-secondary">
+            <Shuffle aria-hidden className="size-4" />
+            Random question
+          </button>
+          <button type="button" onClick={() => print("sheet")} className="btn btn-secondary">
+            <Printer aria-hidden className="size-4" />
+            Print
+          </button>
+          <button type="button" onClick={() => print("cards")} className="btn btn-secondary">
+            <Scissors aria-hidden className="size-4" />
+            Speaking cards
+          </button>
+        </div>
 
-        <div className="mt-8 grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_22rem]">
-          <div className="space-y-12">
-            <section id="questions" aria-labelledby="questions-heading">
-              <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
-                <div>
-                  <h2 id="questions-heading" className="text-2xl font-bold">
-                    Conversation questions
-                  </h2>
-                  <p className="text-sm text-muted">Tick questions to build a lesson.</p>
-                </div>
-                {questions.length ? (
-                  <div className="flex gap-4 text-sm">
-                    <button type="button" className="link cursor-pointer" onClick={() => change([...picked, ...questions.map((_, i) => i).filter((i) => !picked.includes(i))])}>
-                      Select all
+        <div className="mt-10 grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_21rem]">
+          <div className="space-y-14">
+            <section id="questions" aria-label="Questions">
+              {levels.length > 1 ? (
+                <div role="group" aria-label="Filter by level" className="mb-8 flex flex-wrap gap-2">
+                  {[undefined, ...levels].map((code) => (
+                    <button
+                      key={code ?? "all"}
+                      type="button"
+                      className="chip"
+                      aria-pressed={level === code}
+                      onClick={() => {
+                        setLevel(code);
+                        updateUrl("level", code?.toLowerCase());
+                      }}
+                    >
+                      {code ?? "All levels"}
                     </button>
-                    <button type="button" className="link cursor-pointer disabled:opacity-40" disabled={!picked.length} onClick={() => change([])}>
-                      Clear
-                    </button>
-                  </div>
-                ) : null}
-              </div>
-              {questions.length ? (
-                <ol className="panel divide-y divide-line overflow-hidden">
-                  {questions.map((question, index) => (
-                    <li key={`${question}-${index}`}>
-                      <label className="flex cursor-pointer gap-3 px-4 py-4 transition-colors hover:bg-canvas has-checked:bg-ink-soft sm:px-5">
-                        <span aria-hidden className="w-7 shrink-0 text-[1.0625rem] font-semibold text-accent tabular-nums">
-                          {index + 1}
-                        </span>
-                        <span lang={htmlLang || undefined} className="flex-1 text-[1.0625rem] leading-relaxed">
-                          {question}
-                        </span>
-                        <input
-                          type="checkbox"
-                          checked={picked.includes(index)}
-                          onChange={() => toggle(index)}
-                          className="mt-1 size-5 shrink-0 accent-ink"
-                        />
-                      </label>
-                    </li>
                   ))}
-                </ol>
-              ) : (
-                <p className="panel p-8 text-center text-muted">This topic has no questions yet.</p>
-              )}
+                </div>
+              ) : null}
+
+              <div className="space-y-10">
+                {groups.map((group) => (
+                  <div key={group.kind}>
+                    <h2 className="border-b-2 border-ink pb-2 text-2xl font-extrabold">{group.name}</h2>
+                    <ol start={group.items[0].number} className="divide-y divide-line">
+                      {group.items.map(({ question, index, number }) => (
+                        <li
+                          key={question.id}
+                          id={`q-${index}`}
+                          className={`flex items-start gap-2 py-2 transition-colors ${highlight === index ? "bg-yellow" : picked.includes(index) ? "bg-accent-soft" : ""}`}
+                        >
+                          <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-3 py-2 pl-2 sm:gap-4">
+                            <input
+                              type="checkbox"
+                              checked={picked.includes(index)}
+                              onChange={() => toggle(index)}
+                              className="mt-1.5 size-5 shrink-0 accent-accent"
+                            />
+                            <span aria-hidden className="w-6 shrink-0 pt-0.5 font-bold text-muted tabular-nums">
+                              {number}
+                            </span>
+                            <span className="min-w-0 flex-1 text-lg leading-snug">{question.text}</span>
+                          </label>
+                          {question.level ? (
+                            <span className="mt-2.5 hidden shrink-0 text-xs font-bold text-muted sm:block">
+                              {question.level}
+                            </span>
+                          ) : null}
+                          <CopyButton text={question.text} />
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                ))}
+                {!shown.length ? <p className="text-muted">There are no questions at this level yet.</p> : null}
+              </div>
             </section>
             {children}
           </div>
 
-          <div className="space-y-6 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
-            <section aria-labelledby="lesson-heading" className="panel hidden border-t-4 border-t-ink p-5 lg:block">
-              <h2 id="lesson-heading" className="mb-3 text-lg font-bold">
-                Lesson builder
+          <div className="space-y-8 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
+            <section id="lesson" aria-labelledby="lesson-heading" className="hidden rounded-2xl bg-soft p-5 lg:block">
+              <h2 id="lesson-heading" className="mb-3 text-xl font-extrabold">
+                Your question set
               </h2>
               {panel}
             </section>
@@ -170,10 +220,10 @@ export function TopicWorkspace({
       </div>
 
       {picked.length ? (
-        <div className="screen-only fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface p-3 shadow-[0_-4px_16px_rgb(0_0_0/0.08)] lg:hidden print:hidden">
+        <div className="screen-only fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface p-3 lg:hidden print:hidden">
           <button type="button" onClick={() => sheetRef.current?.showModal()} className="btn btn-primary w-full">
             <ListChecks aria-hidden className="size-4" />
-            Open lesson ({picked.length} selected)
+            Your question set ({picked.length})
           </button>
         </div>
       ) : null}
@@ -181,34 +231,33 @@ export function TopicWorkspace({
       {/* A native dialog keeps focus inside, closes on Escape and gives focus back afterwards. */}
       <dialog
         ref={sheetRef}
-        aria-label="Lesson builder"
+        aria-label="Your question set"
         onClick={(event) => event.target === event.currentTarget && sheetRef.current?.close()}
-        className="m-0 mt-auto max-h-[85dvh] w-full max-w-none rounded-t-xl border border-line bg-surface p-0 text-text backdrop:bg-ink/50 lg:hidden"
+        className="m-0 mt-auto max-h-[85dvh] w-full max-w-none rounded-t-2xl bg-surface p-0 text-text backdrop:bg-ink/50 lg:hidden"
       >
         <div className="p-4">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-lg font-bold">Lesson builder</h2>
+            <h2 className="text-xl font-extrabold">Your question set</h2>
             <button type="button" onClick={() => sheetRef.current?.close()} className="btn btn-secondary px-3">
               <X aria-hidden className="size-4" />
-              <span className="sr-only">Close lesson builder</span>
+              <span className="sr-only">Close</span>
             </button>
           </div>
           {panel}
         </div>
       </dialog>
 
-      <LessonHandout title={title} language={languageName} htmlLang={htmlLang} questions={lessonQuestions} vocabulary={vocabulary} />
+      <LessonHandout title={title} questions={selection} vocabulary={vocabulary} format={format} />
 
-      {isTeaching ? (
+      {teaching ? (
         <ClassroomMode
-          onClose={() => setIsTeaching(false)}
+          onClose={() => setTeaching(null)}
           topicTitle={title}
-          topicLanguage={languageName}
-          htmlLang={htmlLang}
           summary={summary}
-          questions={lessonQuestions}
+          questions={teaching}
           vocabulary={vocabulary}
           wordsPath={wordsPath}
+          followUpsByQuestion={followUps}
         />
       ) : null}
     </>

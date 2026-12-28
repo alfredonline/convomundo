@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { SISTER_PROJECTS, SITE_NAME } from "@/lib/constants";
-import { hubPath } from "@/lib/paths";
 
 type FooterLink = { label: string; href: string };
 
@@ -27,26 +26,35 @@ function Column({ title, links }: { title: string; links: FooterLink[] }) {
   );
 }
 
-export function Footer({ languages }: { languages: { code: string; name: string }[] }) {
+export function Footer({
+  categories,
+  levels,
+}: {
+  categories: { name: string; href: string }[];
+  levels: { code: string; name: string }[];
+}) {
   return (
-    <footer className="mt-20 border-t border-line bg-surface print:hidden">
+    <footer className="border-t border-line bg-soft print:hidden">
       <div className="page grid gap-8 py-12 sm:grid-cols-2 lg:grid-cols-4">
         <Column
-          title="Resources"
+          title="Topics"
+          links={[{ label: "All topics", href: "/topics" }, ...categories.map((c) => ({ label: c.name, href: c.href }))]}
+        />
+        <Column
+          title="Levels"
           links={[
-            { label: "All conversation topics", href: "/topics" },
-            { label: "All languages", href: "/languages" },
+            { label: "All levels", href: "/levels" },
+            ...levels.map((level) => ({
+              label: `${level.code} ${level.name.toLowerCase()}`,
+              href: `/levels/${level.code.toLowerCase()}`,
+            })),
           ]}
         />
         <Column
-          title="Languages"
-          links={languages.map((language) => ({ label: language.name, href: hubPath(language.code) }))}
-        />
-        <Column
-          title="Teaching tools"
+          title="For teachers"
           links={[
-            { label: "Teaching tools", href: "/teaching-tools" },
-            { label: "Question generator", href: "/teaching-tools/question-generator" },
+            { label: "Teaching tools", href: "/teachers" },
+            { label: "Question generator", href: "/question-generator" },
           ]}
         />
         <Column
@@ -60,8 +68,8 @@ export function Footer({ languages }: { languages: { code: string; name: string 
 
       <div className="page border-t border-line py-8 text-sm text-muted">
         <p className="mb-4">
-          <span className="font-semibold text-ink">{SITE_NAME}</span> · Conversation topics and questions
-          for language teachers and learners worldwide.
+          <span className="font-semibold text-ink">{SITE_NAME}</span> · English conversation questions and speaking
+          activities.
         </p>
         <p className="mb-6">
           Our other projects:{" "}

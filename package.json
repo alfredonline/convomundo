@@ -2,12 +2,16 @@
   "name": "convomundo",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test tests/*.test.mjs"
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "content:check": "node --experimental-strip-types scripts/content.mjs check",
+    "content:review": "node --experimental-strip-types scripts/content.mjs review",
+    "content:publish": "node --experimental-strip-types scripts/content.mjs publish"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.1",

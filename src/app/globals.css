@@ -6,23 +6,28 @@
   --color-white: #ffffff;
   --color-black: #000000;
 
-  --color-ink: #20384b;
-  --color-ink-hover: #152836;
-  --color-ink-soft: #e9eef2;
-  --color-accent: #b54b32;
-  --color-accent-hover: #963c27;
-  --color-accent-soft: #f8ebe7;
-  --color-canvas: #f8f7f3;
+  --color-ink: #181a24;
+  --color-ink-hover: #2b2e3d;
+  --color-ink-soft: #f1f2f7;
+  --color-accent: #4f60d7;
+  --color-accent-hover: #3f50c3;
+  --color-accent-soft: #e5e8fa;
+  --color-canvas: #ffffff;
+  --color-soft: #f7f7fa;
   --color-surface: #ffffff;
-  --color-text: #1b2a36;
-  --color-muted: #536471;
-  --color-line: #dcddd8;
-  --color-line-strong: #7d8890;
+  --color-text: #181a24;
+  --color-muted: #5b606d;
+  --color-line: #e5e6eb;
+  --color-line-strong: #868a96;
+  --color-blue: #e5e8fa;
+  --color-peach: #f5dfd4;
+  --color-teal: #e1ece8;
+  --color-yellow: #f6eacd;
   --color-success: #2f6b4f;
-  --color-success-soft: #e7f1ec;
+  --color-success-soft: #e1ece8;
   --color-danger: #a3281c;
   --color-danger-soft: #fbeae8;
-  --color-focus: #1d6fa5;
+  --color-focus: #4f60d7;
 
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
   --font-display: "Manrope Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
@@ -40,8 +45,8 @@
   h3 {
     font-family: var(--font-display);
     color: var(--color-ink);
-    line-height: 1.2;
-    letter-spacing: -0.015em;
+    line-height: 1.12;
+    letter-spacing: -0.025em;
     text-wrap: balance;
   }
 
@@ -63,7 +68,7 @@
   .page {
     margin-inline: auto;
     width: 100%;
-    max-width: 80rem;
+    max-width: 81rem;
     padding-inline: 1rem;
   }
 
@@ -101,12 +106,12 @@
   }
 
   .btn-primary {
-    background: var(--color-ink);
+    background: var(--color-accent);
     color: var(--color-white);
   }
 
   .btn-primary:hover:not(:disabled) {
-    background: var(--color-ink-hover);
+    background: var(--color-accent-hover);
   }
 
   .btn-secondary {
@@ -151,6 +156,51 @@
     font-size: 0.875rem;
     font-weight: 600;
     color: var(--color-accent);
+  }
+
+  /* Type scale */
+  .title-hero {
+    font-size: clamp(2.625rem, 1.5rem + 3.6vw, 4.125rem);
+    font-weight: 800;
+    line-height: 1.04;
+    letter-spacing: -0.035em;
+  }
+
+  .title-page {
+    font-size: clamp(2.125rem, 1.6rem + 2vw, 3.25rem);
+    font-weight: 800;
+  }
+
+  .title-section {
+    font-size: clamp(1.875rem, 1.6rem + 1vw, 2.375rem);
+    font-weight: 800;
+  }
+
+  .chip {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.4rem;
+    border-radius: 999px;
+    border: 1px solid var(--color-line);
+    padding: 0.25rem 1rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+      background-color 150ms,
+      border-color 150ms;
+  }
+
+  .chip:hover {
+    border-color: var(--color-ink);
+  }
+
+  .chip[aria-pressed="true"],
+  .chip[aria-current="page"] {
+    border-color: var(--color-ink);
+    background: var(--color-ink);
+    color: var(--color-white);
   }
 }
 

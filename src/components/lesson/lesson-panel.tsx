@@ -1,23 +1,21 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Link2, Presentation, Printer, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Link2, Presentation, Printer, Scissors, X } from "lucide-react";
 import { useState } from "react";
 import { track } from "@/lib/analytics";
 
 export function LessonPanel({
   questions,
   picked,
-  htmlLang,
   onChange,
   onTeach,
   onPrint,
 }: {
   questions: string[];
   picked: number[];
-  htmlLang?: string;
   onChange: (picked: number[]) => void;
   onTeach: () => void;
-  onPrint: () => void;
+  onPrint: (format: "sheet" | "cards") => void;
 }) {
   const [copy, setCopy] = useState<{ url: string; ok: boolean } | null>(null);
 
@@ -43,7 +41,7 @@ export function LessonPanel({
   if (picked.length === 0) {
     return (
       <p className="rounded-lg border border-dashed border-line-strong p-4 text-sm text-muted">
-        Your lesson is empty. Tick questions to add them, then reorder, share or print your selection.
+        Tick questions to build your own set. You can reorder, share and print it.
       </p>
     );
   }
@@ -62,7 +60,7 @@ export function LessonPanel({
         {picked.map((questionIndex, position) => (
           <li key={questionIndex} className="flex items-start gap-2 py-2">
             <span className="w-5 shrink-0 text-sm font-bold text-muted">{position + 1}.</span>
-            <span lang={htmlLang || undefined} className="flex-1 text-sm">
+            <span className="flex-1 text-sm">
               {questions[questionIndex]}
             </span>
             <span className="flex shrink-0 gap-1">
@@ -82,15 +80,19 @@ export function LessonPanel({
       <div className="grid gap-2">
         <button type="button" onClick={onTeach} className="btn btn-primary">
           <Presentation aria-hidden className="size-4" />
-          Teach this lesson
+          Start with these questions
         </button>
         <button type="button" onClick={copyLink} className="btn btn-secondary">
           <Link2 aria-hidden className="size-4" />
           Copy lesson link
         </button>
-        <button type="button" onClick={onPrint} className="btn btn-secondary">
+        <button type="button" onClick={() => onPrint("sheet")} className="btn btn-secondary">
           <Printer aria-hidden className="size-4" />
-          Print handout
+          Print sheet
+        </button>
+        <button type="button" onClick={() => onPrint("cards")} className="btn btn-secondary">
+          <Scissors aria-hidden className="size-4" />
+          Print speaking cards
         </button>
       </div>
       <div aria-live="polite">

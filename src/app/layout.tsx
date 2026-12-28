@@ -5,11 +5,11 @@ import "@/app/globals.css";
 import { AnalyticsEvents } from "@/components/layout/analytics-events";
 import { Footer } from "@/components/layout/footer";
 import { Header } from "@/components/layout/header";
-import { getTopicIndex, languagesIn } from "@/lib/catalog";
+import { categoriesIn, getLibrary, levelsIn } from "@/lib/catalog";
 import { SHARE_IMAGE, SITE_BASE_URL, SITE_NAME } from "@/lib/constants";
 
 const description =
-  "Conversation topics, questions, vocabulary and classroom tools for language teachers and learners.";
+  "English conversation questions and speaking activities for learners, teachers and tutors.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_BASE_URL),
@@ -19,23 +19,29 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title: SITE_NAME, description, images: [SHARE_IMAGE] },
 };
 
-export const viewport: Viewport = { themeColor: "#20384b" };
+export const viewport: Viewport = { themeColor: "#ffffff" };
 
 // The header and footer still work if the database cannot be reached.
-async function getNavLanguages() {
+async function getNav() {
   try {
-    return languagesIn(await getTopicIndex()).map(({ code, name }) => ({ code, name }));
+    const library = await getLibrary();
+    return {
+      categories: categoriesIn(library).map(({ slug, name, href }) => ({ slug, name, href })),
+      levels: levelsIn(library)
+        .filter((level) => level.available)
+        .map(({ code, name }) => ({ code, name })),
+    };
   } catch (error) {
-    console.error("Could not load languages for navigation", error);
-    return [];
+    console.error("Could not load navigation", error);
+    return { categories: [], levels: [] };
   }
 }
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const languages = await getNavLanguages();
+  const nav = await getNav();
 
   return (
-    <html lang="en">
+    <html lang="en-GB">
       <body>
         <a
           href="#main"
@@ -44,11 +50,11 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           Skip to content
         </a>
         <div className="flex min-h-screen flex-col print:min-h-0">
-          <Header languages={languages} />
+          <Header />
           <main id="main" className="flex-1">
             {children}
           </main>
-          <Footer languages={languages} />
+          <Footer {...nav} />
         </div>
         <AnalyticsEvents />
       </body>

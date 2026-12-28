@@ -1,3 +1,6 @@
+import type { Level } from "@/lib/levels";
+import type { Question } from "@/lib/questions";
+
 export interface Topic {
   _id: string;
   title: string;
@@ -14,23 +17,26 @@ export interface Topic {
   category?: string;
 }
 
-/** What listings need. The full text of a topic is only loaded on its own page. */
+/** What listings need. */
 export interface TopicSummary {
   id: string;
   title: string;
   slug: string;
   path: string;
-  languageCode: string;
-  languageName: string;
-  htmlLang: string;
   category?: string;
   teaser: string;
   image?: string;
   questionCount: number;
   vocabularyCount: number;
-  exampleCount: number;
-  collocationCount: number;
+  levels: Partial<Record<Level, number>>;
   createdAt?: string;
   updatedAt?: string;
-  sampleQuestion?: string;
+}
+
+export interface LibraryTopic extends TopicSummary {
+  summary: string;
+  questions: Question[];
+  vocabulary: string[];
+  exampleSentences: string[];
+  collocations: string[];
 }

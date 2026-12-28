@@ -4,7 +4,7 @@ import { LayoutList, Maximize, QrCode, Shuffle, X } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SpeakingTimer } from "@/components/lesson/speaking-timer";
-import { followUpsFor } from "@/lib/lesson";
+import { FOLLOW_UPS } from "@/lib/lesson";
 import { useBrowserValue } from "@/lib/use-browser";
 import { firstSentences } from "@/lib/text";
 
@@ -51,17 +51,15 @@ const secondaryButton = "btn btn-secondary";
 export function ClassroomMode({
   onClose,
   topicTitle,
-  topicLanguage,
-  htmlLang,
   summary,
   questions: lessonQuestions,
   vocabulary,
   wordsPath,
+  followUpsByQuestion,
 }: {
   onClose: () => void;
   topicTitle: string;
-  topicLanguage?: string;
-  htmlLang?: string;
+  followUpsByQuestion?: Record<string, string[] | undefined>;
   summary?: string;
   questions: string[];
   vocabulary: string[];
@@ -71,8 +69,6 @@ export function ClassroomMode({
   const [shuffledQuestions, setShuffledQuestions] = useState<string[] | null>(null);
   const questions = shuffledQuestions ?? lessonQuestions;
   const slides = useMemo(() => buildSlides(questions, vocabulary), [questions, vocabulary]);
-  const followUps = followUpsFor(topicLanguage);
-  const lang = htmlLang || undefined;
 
   const rootRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -84,6 +80,8 @@ export function ClassroomMode({
   const [showWords, setShowWords] = useState(false);
 
   const slide = slides[activeIndex];
+  // A question's own follow-ups come before the general ones.
+  const followUps = slide.type === "question" ? (followUpsByQuestion?.[slide.text] ?? FOLLOW_UPS) : FOLLOW_UPS;
   const isFirst = activeIndex === 0;
   const isLast = activeIndex === slides.length - 1;
 
@@ -171,7 +169,7 @@ export function ClassroomMode({
       className="fixed inset-0 z-[60] flex flex-col bg-surface outline-none print:hidden"
       role="dialog"
       aria-modal="true"
-      aria-label="Classroom mode"
+      aria-label="Conversation mode"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
         <div className="min-w-0">
@@ -218,7 +216,7 @@ export function ClassroomMode({
       <div key={activeIndex} className="min-h-0 flex-1 animate-[fade_200ms_ease-out] overflow-y-auto">
         <div className="mx-auto flex min-h-full max-w-6xl flex-col items-center justify-center p-6 text-center">
           {slide.type === "intro" ? (
-            <div lang={lang}>
+            <div>
               <h2 className="text-[clamp(2.25rem,6vw,5rem)] leading-tight font-bold text-ink">
                 {topicTitle}
               </h2>
@@ -234,14 +232,14 @@ export function ClassroomMode({
                 Question {slide.questionNumber} of {questions.length}
               </div>
               <p
-                lang={lang}
+               
                 className="mt-6 text-[clamp(2rem,min(5.5vw,9vh),5rem)] leading-tight font-bold text-ink"
               >
                 {slide.text}
               </p>
               {followUp !== null ? (
                 <p
-                  lang={lang}
+                 
                   aria-live="polite"
                   className="mt-8 text-[clamp(1.5rem,3.5vw,3rem)] font-semibold text-accent"
                 >
@@ -263,7 +261,7 @@ export function ClassroomMode({
                 ) : null}
               </div>
               {showWords ? (
-                <ul lang={lang} className="mt-6 flex flex-wrap justify-center gap-2">
+                <ul className="mt-6 flex flex-wrap justify-center gap-2">
                   {vocabulary.map((word, index) => (
                     <li key={`${word}-${index}`} className="rounded-lg bg-ink-soft px-3 py-1.5 text-lg font-medium text-ink">
                       {word}
@@ -279,7 +277,7 @@ export function ClassroomMode({
               <h2 className="text-[clamp(1.5rem,3vw,2.5rem)] font-bold text-text">
                 Use these words in your answers
               </h2>
-              <ul lang={lang} className="mt-8 flex flex-wrap justify-center gap-4">
+              <ul className="mt-8 flex flex-wrap justify-center gap-4">
                 {slide.words.map((word, index) => (
                   <li
                     key={`${word}-${index}`}
@@ -325,7 +323,7 @@ export function ClassroomMode({
                 Back to the lesson
               </button>
             </div>
-            <ol lang={lang} className="divide-y divide-line">
+            <ol className="divide-y divide-line">
               {slides.map((item, index) =>
                 item.type === "question" ? (
                   <li key={index}>

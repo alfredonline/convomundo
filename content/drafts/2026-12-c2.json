@@ -1,0 +1,124 @@
+{
+ "items": [
+  {
+   "topic": "pets",
+   "level": "C2",
+   "text": "To what extent does treating pets as family members reveal something about modern loneliness rather than modern compassion?",
+   "status": "draft"
+  },
+  {
+   "topic": "photography",
+   "level": "C2",
+   "text": "When almost every moment is photographed, does the photograph still help us remember, or does it quietly replace the memory?",
+   "status": "draft"
+  },
+  {
+   "topic": "culture",
+   "level": "C2",
+   "text": "Where would you draw the line between cultural exchange and appropriation, and who should be entitled to draw it?",
+   "status": "draft"
+  },
+  {
+   "topic": "languages",
+   "level": "C2",
+   "text": "If machine translation became flawless, what, if anything, would be lost by no longer learning other languages?",
+   "status": "draft"
+  },
+  {
+   "topic": "environment",
+   "level": "C2",
+   "text": "Is it coherent to ask individuals to change their habits while the systems around them reward the opposite?",
+   "status": "draft"
+  },
+  {
+   "topic": "fashion",
+   "level": "C2",
+   "text": "How far can fashion be a form of genuine self-expression when the choices on offer are decided by so few?",
+   "status": "draft"
+  },
+  {
+   "topic": "nature",
+   "level": "C2",
+   "text": "Does nature have value independent of what it does for us, and how would accepting that change public policy?",
+   "status": "draft"
+  },
+  {
+   "topic": "sports",
+   "level": "C2",
+   "text": "At what point does the pursuit of marginal gains undermine the very thing that makes sporting achievement admirable?",
+   "status": "draft"
+  },
+  {
+   "topic": "health",
+   "level": "C2",
+   "text": "How should a society weigh personal freedom against the shared cost of choices that damage health?",
+   "status": "draft"
+  },
+  {
+   "topic": "education",
+   "level": "C2",
+   "text": "If the purpose of education were judged by who people become rather than what they earn, what would have to change?",
+   "status": "draft"
+  },
+  {
+   "topic": "movies",
+   "level": "C2",
+   "text": "Can a film be artistically great and morally objectionable at once, and should the second affect our judgement of the first?",
+   "status": "draft"
+  },
+  {
+   "topic": "books",
+   "level": "C2",
+   "text": "What can a novel make us understand that a well-researched factual account cannot?",
+   "status": "draft"
+  },
+  {
+   "topic": "family",
+   "level": "C2",
+   "text": "How much do we owe family members simply because they are family, and what, if anything, can cancel that debt?",
+   "status": "draft"
+  },
+  {
+   "topic": "business",
+   "level": "C2",
+   "text": "Can a company meaningfully claim to have a conscience, or is that simply a convenient way of talking about its incentives?",
+   "status": "draft"
+  },
+  {
+   "topic": "weather",
+   "level": "C2",
+   "text": "Why do you think talking about the weather persists as a social ritual, and what does it accomplish that other small talk might not?",
+   "status": "draft"
+  },
+  {
+   "topic": "travel",
+   "level": "C2",
+   "text": "Is the idea of 'authentic' travel a meaningful aspiration or a flattering story that tourists tell themselves?",
+   "status": "draft"
+  },
+  {
+   "topic": "science",
+   "level": "C2",
+   "text": "How should the public decide what to trust when expert consensus is real but provisional?",
+   "status": "draft"
+  },
+  {
+   "topic": "technology",
+   "level": "C2",
+   "text": "Who ought to be accountable when a decision made by an automated system causes harm that nobody specifically intended?",
+   "status": "draft"
+  },
+  {
+   "topic": "history",
+   "level": "C2",
+   "text": "Is it possible to judge people of the past by present standards without either excusing or misrepresenting them?",
+   "status": "draft"
+  },
+  {
+   "topic": "art",
+   "level": "C2",
+   "text": "If an artwork moves you deeply and you then learn it is a forgery, has anything about your experience actually changed?",
+   "status": "draft"
+  }
+ ]
+}
