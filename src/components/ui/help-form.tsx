@@ -1,6 +1,7 @@
 "use client";
 
 import { useForm, ValidationError } from "@formspree/react";
+import Link from "next/link";
 import { FORMSPREE_FORM_ID } from "@/lib/constants";
 
 export function HelpForm() {
@@ -52,6 +53,14 @@ export function HelpForm() {
           <ValidationError prefix="Message" field="message" errors={state.errors} />
         </div>
       </div>
+
+      <p className="text-sm text-muted">
+        We use these details to consider your suggestion and reply. See our{" "}
+        <Link href="/privacy" className="link">
+          privacy policy
+        </Link>
+        .
+      </p>
 
       <button
         type="submit"
